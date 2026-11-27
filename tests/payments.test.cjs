@@ -16,6 +16,19 @@ const model = load('src/pages/pagos/paymentData.ts');
 const now = '2026-11-17T15:00:00.000Z';
 const accounts = Array.from({ length: 12 }, (_, i) => ({ user_id: `account-${String(i).padStart(2, '0')}`, full_name: `Persona ${i}`, email: `persona${i}@example.test`, is_active: true, memberships_count: 0, data_origin: 'demo', deactivation_effect: 'demo_only' }));
 const initial = () => model.initialPayments(accounts, now);
+
+test('el resumen canónico prevalece y una suscripción vencida no aporta MRR', () => {
+  const data = initial();
+  const active = data.subscriptions.find(row => row.state === 'active');
+  active.endsAt = '2026-11-16T15:00:00.000Z';
+  const expected = data.subscriptions.filter(row => row.state === 'active' && row.endsAt > now).reduce((sum,row)=>sum+row.price,0);
+  assert.equal(model.paymentSummary(data, now).mrr, expected);
+  assert.equal(model.subscriptionDisplayState(active, now), 'expired');
+  active.financialActive = true; // Respetar el corte de la API aunque el dispositivo esté en otra fecha.
+  assert.equal(model.subscriptionDisplayState(active, now), 'active');
+  data.summary = { mrr:1234, active:2, overdue:0, pending:0, approval:null, net:0, renewals:0, renewalAmount:0 };
+  assert.equal(model.paymentSummary(data, now).mrr, 1234);
+});
 const action = { actor: 'Max', reason: 'Solicitud verificada' };
 
 test('fixtures enlazan todos los cobros con una suscripción y conservan importes enteros', () => {
@@ -147,7 +160,7 @@ test('carga del directorio recorre páginas, conserva UUID y no sustituye errore
   await assert.rejects(api.fetchPaymentAccounts(controller.signal), /cancelada/);
 });
 
-test('servicio consulta lo persistido, inicializa solo vacío y guarda versión, motivo y confirmación', async () => {
+test('servicio no crea suscripciones al consultar vacío y guarda versión, motivo y confirmación', async () => {
   const calls = [], data = { ...initial(), data_origin: 'demo' };
   let empty = false, fail = false;
   const api = load('src/api/payments.ts', {
@@ -165,7 +178,8 @@ test('servicio consulta lo persistido, inicializa solo vacío y guarda versión,
   assert.equal(calls[0].options.signal, signal);
   empty = true;
   await api.fetchPayments(signal);
-  assert.equal(calls.at(-1).path, '/payments/initialize');
+  assert.equal(calls.at(-1).path, '/payments');
+  assert.equal(calls.length, 2);
   await api.savePaymentOperation({ ...action, type: 'extend', id: 'uuid', days: 7 }, 3);
   assert.equal(calls.at(-1).path, '/payments/subscriptions/uuid/operate');
   assert.deepEqual(JSON.parse(calls.at(-1).options.body), { action: 'extend', version: 3, reason: action.reason, confirmed: true, days: 7 });

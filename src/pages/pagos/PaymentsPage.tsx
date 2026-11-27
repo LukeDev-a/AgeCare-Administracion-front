@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { Modal } from '../../components/Modal';
 import { useAutoFilters } from '../../hooks/useAutoFilters';
 import { CHARGE_LABELS, date, money, paymentSummary, PLANS,
-  plusDays, SUBSCRIPTION_LABELS, type Charge, type Subscription, type PaymentData } from './paymentData';
+  plusDays, SUBSCRIPTION_DISPLAY_LABELS, subscriptionDisplayState, type Charge, type Subscription, type PaymentData } from './paymentData';
 import { paymentColor, paymentStyles as s } from './paymentStyles';
 import { fetchPayments, savePaymentOperation } from '../../api/payments';
 
@@ -50,14 +50,14 @@ export function PaymentsWorkspace({ initialData }: { initialData: PaymentData })
 
   const summary = paymentSummary(data);
   const rows = (tab === 'subscriptions' ? data.subscriptions : data.charges).filter(row =>
-    (!filters.state || row.state === filters.state) && (!filters.plan || row.plan === filters.plan)
+    (!filters.state || ('price' in row ? subscriptionDisplayState(row) : row.state) === filters.state) && (!filters.plan || row.plan === filters.plan)
     && `${row.code || row.id} ${row.name} ${row.email}`.toLocaleLowerCase('es').includes(filters.q.trim().toLocaleLowerCase('es')));
   const pages = Math.max(1, Math.ceil(rows.length / 8));
   const currentPage = Math.min(page, pages);
   const visible = rows.slice((currentPage - 1) * 8, currentPage * 8);
   const record = selection?.kind === 'subscriptions' ? data.subscriptions.find(row => row.id === selection.id)
     : data.charges.find(row => row.id === selection?.id);
-  const states = tab === 'subscriptions' ? SUBSCRIPTION_LABELS : CHARGE_LABELS;
+  const states = tab === 'subscriptions' ? SUBSCRIPTION_DISPLAY_LABELS : CHARGE_LABELS;
 
   function clearIntent() { setIntent(null); setReason(''); setDays('7'); setConfirmed(false); setError(''); }
   function open(next: Selection) { clearIntent(); setSelection(next); }
@@ -81,24 +81,31 @@ export function PaymentsWorkspace({ initialData }: { initialData: PaymentData })
       <h1 className="tw:text-3xl tw:font-bold">Pagos y suscripciones</h1>
       <p className="tw:mt-2 tw:text-muted">Consulta las suscripciones y los cobros. Gestiona renovaciones, extensiones y reembolsos.</p></header>
     <div className="tw:grid tw:gap-4 tw:sm:grid-cols-2 tw:xl:grid-cols-4">
-      <Metric title="Ingreso mensual recurrente" value={money(summary.mrr)} hint={`${summary.active} suscripciones activas · CLP por mes`} />
+      <Metric title="Ingreso mensual recurrente" value={money(summary.mrr)} hint={`${summary.active} suscripciones vigentes con renovación activa · CLP por mes`} />
       <Metric title="Suscripciones con pago pendiente" value={String(summary.overdue)} hint={`${summary.pending} cobros pendientes`} />
       <Metric title="Aprobación de cobros · 30 días" value={summary.approval === null ? 'Sin datos' : `${summary.approval.toLocaleString('es-CL', { maximumFractionDigits: 1 })}%`} hint={`Ingreso neto: ${money(summary.net)}`} />
       <Metric title="Renovaciones · Próximos 7 días" value={String(summary.renewals)} hint={`Importe previsto: ${money(summary.renewalAmount)}`} />
     </div>
+    {summary.asOf && <p className={s.muted}>Corte de los indicadores: {date(`${summary.asOf}T12:00:00Z`)}</p>}
     {notice && <p className={s.notice} role="status">{notice}</p>}
     <div className={s.actions} role="group" aria-label="Tipo de registro">
       {(['subscriptions', 'charges'] as const).map(kind => <button key={kind} type="button" className={`${s.tab} ${tab === kind ? s.tabSelected : s.tabIdle}`} aria-pressed={tab === kind}
         onClick={() => { setTab(kind); reset(); setNotice(''); }}>{kind === 'subscriptions' ? 'Suscripciones' : 'Cobros'}</button>)}
     </div>
     <div className={`${s.panel} tw:space-y-5`}>
+      <div className="tw:flex tw:justify-end"><button className={s.button} type="button" disabled={busy || !!intent} onClick={async () => {
+        setBusy(true); setError('');
+        try { setData(await fetchPayments()); }
+        catch (e) { setNotice(e instanceof Error ? e.message : 'No se pudieron actualizar los registros.'); }
+        finally { setBusy(false); }
+      }}>Actualizar registros</button></div>
       <div className="tw:grid tw:items-end tw:gap-4 tw:lg:grid-cols-[2fr_1fr_1fr_auto]">
         <label className={s.label}>Buscar cuenta o registro<input className={s.field} value={draft.q} maxLength={120} placeholder="Nombre, correo o identificador" onChange={e => setField('q', e.target.value)} /></label>
         <label className={s.label}>Estado<select className={s.field} value={draft.state} onChange={e => setField('state', e.target.value)}><option value="">Todos los estados</option>{Object.entries(states).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label className={s.label}>Plan<select className={s.field} value={draft.plan} onChange={e => setField('plan', e.target.value)}><option value="">Todos los planes</option>{PLANS.map(plan => <option key={plan}>{plan}</option>)}</select></label>
         <button className={s.button} type="button" onClick={reset}>Restablecer filtros</button>
       </div>
-      <div className={s.scroll}><table className={s.table}><thead><tr><th>Registro</th><th>Cuenta</th><th>Plan</th><th>{tab === 'subscriptions' ? 'Precio mensual' : 'Importe'}</th><th>Estado</th><th>{tab === 'subscriptions' ? 'Fin del período' : 'Fecha del cobro'}</th><th>Acción</th></tr></thead><tbody>
+      <div className={s.scroll}><table className={s.table}><thead><tr><th>Registro</th><th>Cuenta</th><th>Plan</th><th>{tab === 'subscriptions' ? 'Precio de renovación' : 'Importe histórico'}</th><th>Estado</th><th>{tab === 'subscriptions' ? 'Fin del período' : 'Fecha del cobro'}</th><th>Acción</th></tr></thead><tbody>
         {visible.map(row => <tr key={row.id}><td>{row.code || row.id}</td><td><p className="tw:font-semibold">{row.name}</p><p className={s.muted}>{row.email}</p></td><td>{row.plan}</td><td>{money('price' in row ? row.price : row.amount)}</td>
           <td><Status record={row} /></td><td>{date('endsAt' in row ? row.endsAt : row.at)}</td><td><button type="button" className={s.button} onClick={() => open({ kind: tab, id: row.id })}>Ver detalle</button></td></tr>)}
       </tbody></table></div>
@@ -109,10 +116,10 @@ export function PaymentsWorkspace({ initialData }: { initialData: PaymentData })
       <div className="tw:space-y-5" inert={busy} aria-busy={busy}>
         <div className="tw:flex tw:flex-wrap tw:justify-between tw:gap-3"><div><h3 className="tw:text-2xl tw:font-bold">{record.name}</h3><p className={s.muted}>{record.email} · {record.code || record.id}</p></div><Status record={record} /></div>
         <p className={s.notice}>Cuenta de la aplicación: <strong>{record.name}</strong> · {record.accountActive ? 'Activa' : 'Inactiva'}</p>
-        <dl className="tw:grid tw:gap-4 tw:sm:grid-cols-3"><Detail label="Plan" value={record.plan} /><Detail label={'price' in record ? 'Precio por cuenta / mes' : 'Importe del cobro'} value={money('price' in record ? record.price : record.amount)} />
+        <dl className="tw:grid tw:gap-4 tw:sm:grid-cols-3"><Detail label="Plan" value={record.plan} /><Detail label={'price' in record ? 'Precio de renovación / mes' : 'Importe histórico del cobro'} value={money('price' in record ? record.price : record.amount)} />
           <Detail label={'endsAt' in record ? 'Fin del período' : 'Fecha del cobro'} value={date('endsAt' in record ? record.endsAt : record.at)} /></dl>
         {'price' in record ? <>
-          <p className={s.notice}>{record.state === 'cancelled' ? `La renovación está cancelada. El período de acceso termina el ${date(record.endsAt)}.` : record.state === 'past_due' ? 'Tiene un pago pendiente. Extender la fecha no marca el cobro como pagado.' : 'Se renueva mensualmente al finalizar el período.'}</p>
+          <p className={s.notice}>{record.state === 'cancelled' ? `La renovación está cancelada. El período de acceso termina el ${date(record.endsAt)}.` : record.state === 'past_due' ? 'Tiene un pago pendiente. Extender la fecha no marca el cobro como pagado.' : subscriptionDisplayState(record) === 'expired' ? 'El período está vencido y no se incluye en el ingreso mensual recurrente. No se ha registrado una renovación.' : 'El importe indica el precio vigente de renovación. Los cobros anteriores conservan su importe original.'}</p>
           {!intent && record.state !== 'cancelled' && <div className={s.actions}><button type="button" className={s.button} onClick={() => setIntent('extend')}>Extender acceso</button><button type="button" className={`${s.button} tw:text-negative`} onClick={() => setIntent('cancel')}>Cancelar renovación</button></div>}
           <section className={s.section}><h4 className="tw:font-bold">Cobros de esta suscripción</h4>{data.charges.filter(c => c.subscriptionId === record.id).map(c => <div key={c.id} className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3"><p>{c.code || c.id} · {money(c.amount)} · {CHARGE_LABELS[c.state]}</p><button className={s.button} disabled={!!intent} type="button" onClick={() => open({ kind: 'charges', id: c.id })}>Ver cobro</button></div>)}</section>
         </> : <>
@@ -141,5 +148,6 @@ function Detail({ label, value }: { label: string; value: string }) {
   return <div className={s.notice}><dt className={s.muted}>{label}</dt><dd className="tw:mt-1 tw:font-semibold">{value}</dd></div>;
 }
 function Status({ record }: { record: Subscription | Charge }) {
-  return <span className={`${s.badge} ${paymentColor(record.state)}`}>{'price' in record ? SUBSCRIPTION_LABELS[record.state] : CHARGE_LABELS[record.state]}</span>;
+  const state = 'price' in record ? subscriptionDisplayState(record) : record.state;
+  return <span className={`${s.badge} ${paymentColor(state)}`}>{'price' in record ? SUBSCRIPTION_DISPLAY_LABELS[subscriptionDisplayState(record)] : CHARGE_LABELS[record.state]}</span>;
 }

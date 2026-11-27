@@ -6,6 +6,7 @@ import {
   fetchTicketDetail,
   fetchTicketReplies,
   updateTicket,
+  requestTicketSurvey,
   type Agent,
   type TicketDetailData,
   type TicketRepliesPage,
@@ -46,8 +47,9 @@ export function TicketDetail({ ticketId, onTicketUpdated, onClose }: TicketDetai
   const [isSendingReply, setIsSendingReply] = useState(false);
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
-  const [actionKind, setActionKind] = useState<'ticket' | 'reply'>('ticket');
+  const [actionKind, setActionKind] = useState<'ticket' | 'reply' | 'survey'>('ticket');
   const [section, setSection] = useState('request');
+  const [surveyCheckedAt, setSurveyCheckedAt] = useState(() => Date.now());
   const keepManagementDraft = useRef(false);
   const replyKey = `${ticketId}:${replyPage}:${reload}`;
   const replies = replyResult?.key === replyKey ? replyResult.data : null;
@@ -62,6 +64,7 @@ export function TicketDetail({ ticketId, onTicketUpdated, onClose }: TicketDetai
       if (cancelled) return;
       setError('');
       setTicket(ticketData);
+      setSurveyCheckedAt(Date.now());
       setAgents(agentsData);
       if (!keepManagementDraft.current) {
         setStatusValue(ticketData.status);
@@ -133,6 +136,18 @@ export function TicketDetail({ ticketId, onTicketUpdated, onClose }: TicketDetai
     }
   }
 
+  async function handleSurveyRequest() {
+    if (!canManage || !ticket || isSaving || isSendingReply) return;
+    setIsSaving(true); setActionKind('survey'); setActionError(''); setNotice('');
+    try {
+      await requestTicketSurvey(ticket.id);
+      keepManagementDraft.current = managementDirty;
+      setReload(value => value + 1);
+    } catch (exception) {
+      setActionError(exception instanceof Error ? exception.message : 'No fue posible preparar la encuesta.');
+    } finally { setIsSaving(false); }
+  }
+
   const managementDirty = !!ticket && (statusValue !== ticket.status || priorityValue !== ticket.priority
     || categoryValue !== ticket.category || assigneeValue !== (ticket.assigned_to?.admin_id ?? ''));
   const dirty = managementDirty || replyBody !== '';
@@ -161,8 +176,8 @@ export function TicketDetail({ ticketId, onTicketUpdated, onClose }: TicketDetai
   const priority = TICKET_PRIORITY_META[ticket.priority] ?? TICKET_PRIORITY_META.medium;
 
   return frame(
-    <section className="tw:space-y-6" aria-label="Detalle del ticket">
-      <div className="tw:rounded-2xl tw:bg-canvas tw:p-5 tw:sm:p-6">
+    <section className="ticket-scope ticket-detail tw:space-y-6" aria-label="Detalle del ticket">
+      <div className="ticket-overview tw:rounded-2xl tw:bg-canvas tw:p-5 tw:sm:p-6">
       <div className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-4">
         <div>
           <p className="tw:mb-2 tw:text-xs tw:font-bold tw:tracking-widest tw:text-brand-ink tw:uppercase">Solicitud de soporte</p>
@@ -193,15 +208,38 @@ export function TicketDetail({ ticketId, onTicketUpdated, onClose }: TicketDetai
       </div>
       </div>
 
-      <nav className="tw:flex tw:flex-wrap tw:gap-2 tw:rounded-xl tw:bg-canvas tw:p-2" aria-label="Apartados del ticket">
+      <nav className="ticket-tabs tw:flex tw:flex-wrap tw:gap-2 tw:rounded-xl tw:bg-canvas tw:p-2" aria-label="Apartados del ticket">
         {[
           ['request', 'Solicitud'],
           ...(canManage ? [['manage', `Gestionar caso${managementDirty ? ' · Sin guardar' : ''}`]] : []),
           ['conversation', `Conversación · ${fmt(ticket.replies_count)}`],
+          ['survey', 'Encuesta'],
         ].map(([key, label]) => <button key={key} type="button" aria-pressed={section === key}
           disabled={isSaving || isSendingReply} onClick={() => setSection(key)}
-          className={`${ui.button} ${section === key ? 'tw:border-brand tw:bg-brand tw:text-white' : 'tw:border-transparent tw:bg-transparent'}`}>{label}</button>)}
+          className={ui.button}>{label}</button>)}
       </nav>
+
+      <div hidden={section !== 'survey'} className="tw:space-y-5">
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3"><h3 className={ui.heading}>Satisfacción con la atención</h3>
+          <button type="button" className={ui.button} disabled={isSaving || isSendingReply} onClick={() => { keepManagementDraft.current = managementDirty; setReload(value => value + 1); }}>Actualizar encuesta</button></div>
+        {actionKind === 'survey' && actionError && <p role="alert" className={ui.error}>{actionError}</p>}
+        {ticket.csat ? <>
+          <dl className="tw:grid tw:gap-4 tw:rounded-xl tw:bg-canvas tw:p-5 tw:sm:grid-cols-3">
+            <div><dt className="tw:text-sm tw:text-muted">Satisfacción</dt><dd className="tw:mt-2 tw:text-3xl tw:font-bold">{ticket.csat.score} / 5</dd></div>
+            <div><dt className="tw:text-sm tw:text-muted">¿Se resolvió la solicitud?</dt><dd className="tw:mt-2 tw:font-semibold">{ticket.csat.resolution ? { yes: 'Sí', partially: 'Parcialmente', no: 'No' }[ticket.csat.resolution] : 'Sin dato registrado'}</dd></div>
+            <div><dt className="tw:text-sm tw:text-muted">Respuesta recibida</dt><dd className="tw:mt-2">{ticket.csat.answered_at ? ticketDate(ticket.csat.answered_at) : 'Sin fecha registrada'}</dd></div>
+          </dl>
+          <div><h4 className="tw:font-semibold">Comentario</h4><p className="tw:mt-3 tw:whitespace-pre-wrap tw:break-words tw:rounded-xl tw:border tw:border-solid tw:border-stroke tw:p-5">{ticket.csat.comment || 'Sin comentario adicional.'}</p></div>
+          <p className="tw:text-sm tw:text-muted">La respuesta es de solo lectura.</p>
+        </> : <>
+          <p className={ui.notice}>{!['resolved', 'closed'].includes(ticket.status) ? 'La encuesta se solicita al marcar el ticket como resuelto.'
+            : ticket.survey?.revoked_at ? 'El enlace anterior se invalidó al reabrir el ticket.'
+            : ticket.survey && new Date(ticket.survey.expires_at).getTime() <= surveyCheckedAt ? 'El enlace de la encuesta venció.'
+            : ({ queued: 'Enlace en cola de envío. Aún no hay respuesta.', sent: 'Correo aceptado por el proveedor. Pendiente de respuesta.', failed: 'No se pudo enviar el correo. Puedes volver a intentarlo.', not_configured: 'El envío de correo no está configurado.', cancelled: 'El envío fue cancelado.', demo_recipient: 'El destinatario pertenece al directorio de demostración. No se envían correos a esas identidades ficticias.' }[ticket.survey?.delivery_status ?? ''] ?? 'Todavía no se ha solicitado la encuesta.')}</p>
+          {canManage && ['resolved', 'closed'].includes(ticket.status) && (!ticket.survey || ticket.survey.revoked_at || ['failed', 'not_configured', 'cancelled'].includes(ticket.survey.delivery_status) || new Date(ticket.survey.expires_at).getTime() <= surveyCheckedAt) &&
+            <button type="button" className={`${ui.button} ${ui.primary}`} disabled={isSaving || isSendingReply} onClick={() => void handleSurveyRequest()}>{isSaving ? 'Preparando…' : 'Enviar encuesta'}</button>}
+        </>}
+      </div>
 
       <div hidden={section !== 'request'} className="tw:space-y-5">
       <div><h3 className={ui.heading}>¿Qué necesita la persona?</h3>
@@ -255,7 +293,7 @@ export function TicketDetail({ ticketId, onTicketUpdated, onClose }: TicketDetai
         {!replies && !repliesError && <p role="status">Cargando conversación...</p>}
         {replies?.total === 0 && <p className={ui.notice}>Aún no hay respuestas. La descripción inicial está en Solicitud.</p>}
         {replies?.items.map(reply => (
-          <article key={reply.id} className={`tw:rounded-xl tw:border tw:border-solid tw:border-stroke tw:p-5 ${reply.internal ? 'tw:bg-warning-bg' : 'tw:bg-canvas'}`}>
+          <article key={reply.id} className={`ticket-message ${reply.internal ? 'ticket-message--internal' : ''} tw:rounded-xl tw:border tw:border-solid tw:border-stroke tw:p-5 ${reply.internal ? 'tw:bg-warning-bg' : 'tw:bg-canvas'}`}>
             <p className="tw:mb-3 tw:text-sm tw:font-semibold">
               {reply.author_name} · {ticketDate(reply.created_at)} · {reply.internal ? 'Nota interna · solo personal autorizado' : 'Respuesta pública'}
             </p>

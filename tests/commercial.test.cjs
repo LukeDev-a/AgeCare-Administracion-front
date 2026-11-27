@@ -77,10 +77,10 @@ test('pantalla muestra conversiones, descargas separadas y cobro mensual por cue
   const meta = load('src/pages/comercial/AnalyticsMetadata.tsx');
   const blank = () => null;
   const api = {
-    fetchCommercialSummary: async () => ({ ...metadata, period: { start_date: '2026-10-01', end_date: '2026-10-26' }, deltas: {} }),
+    fetchCommercialSummary: async () => ({ ...metadata, registered_users:32, active_users:31, inactive_users:1, period: { start_date: '2026-10-01', end_date: '2026-10-26' }, deltas: {} }),
     fetchCommercialRegistrations: async () => ({ ...metadata, period: {}, buckets: [], signups: [], cancellations: [] }),
     fetchCommercialPlans: async () => ({ ...metadata, as_of: '2026-10-01', plans: [], totals: { users: 0, mrr_clp: 0, monthly_churn: null } }),
-    fetchCommercialFunnel: async () => ({ ...metadata, cohorts: [], cohort_month: '2026-09', provisional: true,
+    fetchCommercialFunnel: async () => ({ ...metadata, cohort_source: 'linked_directory_demo', cohorts: [], cohort_month: '2026-09', provisional: true,
       observed_accounts: 2, accounts: 4, downloads: 20, downloads_data_origin: 'demo',
       stages: [ { stage: 'accounts', name: 'Cuentas creadas', users: 4, rate_vs_first: 1 },
         { stage: 'active', name: 'Cuentas activas', users: null, rate_vs_first: null, rate_vs_previous: null, unavailable_reason: 'not_comparable' } ],
@@ -103,15 +103,31 @@ test('pantalla muestra conversiones, descargas separadas y cobro mensual por cue
   cursor = 0;
   const html = renderToStaticMarkup(ComercialPage());
   assert.match(html, /Respecto de cuentas creadas/);
+  assert.doesNotMatch(html, /actividad de demostración|Alta y actividad/);
   assert.match(html, /Respecto de etapa anterior/);
   assert.match(html, /No comparable/);
   assert.match(html, /Provisional: seguimiento en curso/);
   assert.match(html, /Descargas acumuladas/);
   assert.match(html, />20</);
-  assert.match(html, /Período de consulta/);
-  assert.match(html, /Usuarios e ingresos al cierre disponible/);
+  assert.match(html, /Período del resumen/);
+  assert.match(html, /Período de altas y bajas/);
+  assert.match(html, /Cuentas e ingresos al cierre disponible/);
+  assert.match(html, /Cuentas registradas/);
+  assert.match(html, /31 habilitadas · 1 desactivadas/);
   assert.doesNotMatch(html, /Origen de datos|Fuente indicadores diarios|Datos de demostración/);
-  assert.match(html, /cobro mensual por cuenta/);
-  assert.match(html, /Precio mensual por cuenta/);
-  assert.match(html, /no alteran este historial/);
+  assert.match(html, /Importes mensuales en pesos chilenos/);
+  assert.match(html, /Precio de renovación/);
+  assert.match(html, /cobros anteriores conservan su precio histórico/);
+});
+
+test('el embudo representa grupos pequeños y conserva una conversión válida de cero', () => {
+  const blank = () => null;
+  const recharts = Object.fromEntries(['ResponsiveContainer','BarChart','XAxis','YAxis','Tooltip','Bar','Cell'].map(name => [name, blank]));
+  const chart = load('src/pages/comercial/FunnelChart.tsx', { recharts, '../../lib/format': load('src/lib/format.ts') });
+  for (const values of [[18,13,9], [1,1,0]]) {
+    const stages = values.map((users,index) => ({ stage:String(index), name:String(index), users, rate_vs_first:users/values[0] }));
+    const tree = chart.FunnelChart({ stages });
+    assert.equal(tree.type, recharts.ResponsiveContainer);
+    assert.deepEqual(Array.from(tree.props.children.props.data, row=>row.users), values);
+  }
 });

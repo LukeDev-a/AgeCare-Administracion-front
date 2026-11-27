@@ -1,5 +1,49 @@
 # Mapa del frontend principal
 
+## Unificación de todo el escenario — 25nov2026
+
+Usuario rechaza subconjuntos y pide coherencia transversal sin avisos demo en UI. Comercial muestra registered_users (32) con detalle31habilitadas/1desactivada, planes/cohortes32 y descargas32. Dinero25vigentes/MRR134.000; perfiles y funciones comparten las mismas32identidades/sesiones y ya no miles de ejemplos. Se retira explicación demo del embudo y el aviso de descargas no vinculadas. Es metadata interna conservada, no afirmar telemetría móvil real. fetchPayments solo consulta GET, sin crear suscripciones al recibir vacío. TipoCommercialSummary añade registered_users/inactive_users opcionales para compatibilidad.39pruebas frontend dirigidas/17repetidas, build y lint correctos; API local aplicada/reconstruida. Guía backend/docs/analitica-unificada.md; no migraciones ni Neon.
+
+## Gráfico de conversión recuperado — 25nov2026
+
+Backend prepara cohorte de las32cuentas de Pagos con actividad de demostración, cobros históricos intactos y misma identidadUUID. CommercialFunnel añade cohort_source opcional; linked_directory_demo muestra explicación de alta/actividad ficticia y cobros guardados. Ruta/selector y gráfico existentes; Sept18→13→9, Ago14cuentas. No equiparar conversiones de una cohorte con25suscripciones actuales/MRR134.000. Tests comprueban que grupos18/13/9 y1/1/0 se representan sin activar el bloqueo de datos ausentes.26pruebas frontend dirigidas/build/lint correctos,89backend dirigidas; API local actualizada. Sin auditoría visual automatizada nueva. Guía backend/docs/embudo-vinculado.md.
+
+## Pagos y cifras comerciales — 25nov2026
+
+Pagos usa summary/financialActive canónicos del backend y comparte población/fecha/MRR con Uso comercial:25vigentes/134.000CLP en local,32suscripciones/64cobros conservados. Precio de renovación distingue tarifa vigente de Importe histórico del cobro; Configactualiza tarifas, no recibos previos. Estado Período vencido es derivado y respeta corte servidor; Actualizar registros recarga sin cambiar datos. Comercial llama Cuentas con suscripción activa y Sin suscripción recurrente a los grupos; tasas de bajas de suscripciones nullable. Embudo presenta conversión no calculable si cuentas no vinculadas al libro de suscripciones. No inventar asociaciones ni reutilizar helper inicialPayments como fuente runtime.220pruebas frontend completas/build/lint correctos; API local actualizada, 628backend completas aprobadas y pagos dirigidos posteriores correctos. Sin cambios de esquema/Neon/pasarela/correos/acceso móvil. Ver backend/docs/pagos-simulados.md.
+
+## Significado de las cifras — 25nov2026
+
+Uso comercial etiqueta Cuentas habilitadas y Cuentas en plan de pago; saldo de altas/bajas distinto de usuarios con sesiones recientes. Bajas del mes a la fecha aclara período. Soporte acepta first_response_hours_avg y open_wow nullable: ausencia muestra Sin datos, cero medido conserva0h y precisión indicada. El backend corrige MRR/tasa mensual y fechas; no recalcular importes en frontend ni forzar igualdad con pagos/directorio. Guía backend/docs/coherencia-analitica.md.24pruebas frontend dirigidas/build/lint y99backend dirigidas aprobados. Local aplicado/API reconstruida/health200. Períodos que exigen historial anterior al conjunto preparado29ago2026 muestran aviso de falta de historial comparable en vez de unir saldos iniciales distintos. Sin nueva revisión visual automatizada de esta pantalla.
+
+## Tickets de soporte: orden y contraste — 25 de noviembre de 2026
+
+Paleta ticket-scope aislada para claro/oscuro, incluida creación/detalle en modales. Botones ticket-button evitan mezcla de utilidades de fondo/texto; primaria sólida, estado seleccionado por aria-pressed y deshabilitados legibles. Búsqueda más ancha; filtros agrupados; tabla combina número/asunto/fecha en columna Ticket (6 columnas), conserva todos los datos, vínculos de apertura y permisos. Conversación distingue mensajes por borde sin quitar su etiqueta; encuesta y borradores conservados. scripts/check-ticket-contrast.mjs comprueba14pares de texto/fondo de tokens CSS por tema (incluye hover/estados): mínimo5.97:1 claro,6.04:1 oscuro, todos>=4.5:1. Es comprobación numérica de paleta, no auditoría visual completa. Build/14pruebas de tickets y encuesta/lint dirigido correctos; revisión visual por usuario pendiente. Sin backend, datos, correos o migraciones en este ajuste.
+
+## Encuestas de soporte — 24 de noviembre de 2026
+
+Cierre técnico:218 pruebas frontend completas, build/lint dirigido correctos.25 pruebas backend soporte/encuestas correctas y validación PostgreSQL temporal. Local0023/health200, envío real permanece pausado; revisión visual y envío a dirección autorizada pendientes. Estado demo_recipient explica exclusión de identidades ficticias. Supera verificación final en curso abajo.
+
+Ruta pública /encuesta-soporte lee token del fragmento y lo retira de la dirección; peticiones por accessRequest público, sin sesión admin. Nota1–5 y resolución obligatorias, comentario opcional1000, estado de carga/error/reintento/éxito y guardia doble envío. TicketDetail añade pestaña Encuesta solo lectura, estados de entrega y acción admin/support para preparar/reintentar; conserva gestión pendiente. Respuesta/comentario escapados como texto, no HTML. Dos acciones nuevas en filtros de auditoría. No se muestran enlaces ni tokens al personal.14pruebas dirigidas/build/lint correctos antes del último estado demo; verificación final en curso. Local migrado0023, correos siguen pausados; no declarar envío real ni despliegue remoto. Guía backend/docs/encuestas-soporte.md.
+
+## Estado operativo más compacto — 24 de noviembre de 2026
+
+Ajuste visual posterior sin textos nuevos: Tiempos alinea filtros, delimita gráfico (altura según filas con p95) y tabla, destaca p95. Procesos destaca tiempos/porcentajes y añade barra proporcional sin umbrales inventados. Incidentes alinea filtros en cuadrícula, agrupa tipo bajo título para quitar una columna, distingue severidad/estado con etiquetas y mantiene todos los datos/modal/acciones. Estilos acotados a ops-view, claro/oscuro. Build/22 pruebas operativas, incidentes y refresco/lint dirigido correctos; revisión visual por usuario pendiente.
+
+Decisión final del usuario: los contadores incluyen todas las tarjetas, también freshness=stored. Estados stale/not_integrated/no_data se cuentan sin estado disponible para coincidir con sus tarjetas neutrales. Se mantienen dos grupos (monitoreo conectado / valores anteriores), con etiqueta explícita en almacenadas. El indicador del backend conserva alcance medido y se etiqueta Monitoreo, separado de los contadores de todos los servicios. Build/8 pruebas operativas/lint correctos. Manual debe reflejar este alcance; supera la propuesta inicial de contar solo medidos.
+
+Menos texto inicial: ayuda de actualización/cobertura, interpretación de percentiles y procesos en desplegables. Resumen con contadores grandes; tarjetas compactan etiquetas, muestran origen y última comprobación, conservan observaciones y detalle completo. Tiempos permite desplegar la selección de servicios y la descripción de cada medición; filtros/selecciones conservados. Pestañas usan section-tabs para selección azul visible. Contraste claro local en ops-view, conserva oscuro y colores/etiquetas de estado. No cambia cálculo, fuentes, permisos, modales o sondeos. Build, 14 pruebas operativas/refresco y lint dirigido correctos. Revisión visual por usuario pendiente; sin migraciones ni despliegue.
+
+## Uso comercial para presentación en tema claro — 24 de noviembre de 2026
+
+Vista commercial-view con contraste local (texto azul oscuro, bordes más definidos, tarjetas blancas), títulos/tablas/cifras mayores, acciones agrupadas y subtítulos por sección. Tarjetas de cierre con fondo azul suave para distinguirlas de flujos del período; datos, comparaciones y selectores independientes conservados. Gráfico de altas/bajas con líneas de 3px, puntos y bajas discontinuas para distinguir sin depender solo del color. Mantiene variables de tema oscuro y diseño adaptable. Build, 11 pruebas comerciales/refresco y lint dirigido correctos. Sin API, datos, migraciones o despliegue; falta comprobación visual por usuario en su navegador.
+
+## Períodos comerciales independientes — 24 de noviembre de 2026
+
+Resumen del negocio y Altas y bajas tienen selectores separados, ambos inicialmente en Mes en curso. Cada consulta usa su propio período y clave de carga; cambiar uno no modifica el otro. Restablecer filtros restaura ambos y la selección inicial del embudo. Actualizar indicadores y el refresco automático conservan esas selecciones. Sin cambios de API, datos ni migraciones. Manual de uso: describir Período del resumen y Período de altas y bajas por separado. Build y lint dirigido correctos; pruebas comerciales y de refresco se verifican con las nuevas etiquetas.
+
+Login administrativo rediseñado para tema claro con estilos acotados a admin-login, contraste, diseño adaptable y código de recuperación desplegable. Conserva autenticación/MFA/bloqueos y tema oscuro. Build, lint y 14 pruebas de bloqueo/sesión correctos; revisión visual automática bloqueada por la herramienta al no poder verificar URL. El cambio inicial equivocado en login Flutter fue deshecho; no hay rediseño móvil aplicado.
+
 ## Ayuda de límites operativos actualizada — 19nov2026
 
 Validación final:12 pruebas dirigidas frontend,build/lint correctos;592backend completas. API local confirma límites efectivos sin cambiar los valores actuales. Supera lint en curso abajo; despliegue remoto pendiente.

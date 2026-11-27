@@ -39,11 +39,11 @@ export interface SupportSummary {
   in_progress: number;
   waiting_user: number;
   resolved_30d: number;
-  first_response_hours_avg: number;
+  first_response_hours_avg: number | null;
   csat_avg: number | null;
   csat_count: number;
   deltas: {
-    open_wow: number;
+    open_wow: number | null;
     resolved_mom_pct: number | null;
     first_response_mom_hours: number | null;
   };

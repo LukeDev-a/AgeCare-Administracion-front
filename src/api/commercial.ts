@@ -10,6 +10,8 @@ export interface CommercialMetadata {
 }
 export interface CommercialPeriod { key: string; start_date: string; end_date: string }
 export interface CommercialSummary extends CommercialMetadata {
+  registered_users?: number | null;
+  inactive_users?: number | null;
   period: CommercialPeriod;
   as_of: string | null;
   downloads: number | null;
@@ -44,7 +46,7 @@ export interface CommercialPlan {
   share: number | null;
   price_clp: number | null;
   mrr_clp: number | null;
-  monthly_churn: number;
+  monthly_churn: number | null;
 }
 
 export interface CommercialPlans extends CommercialMetadata {
@@ -63,6 +65,7 @@ export interface FunnelStage {
 }
 
 export interface CommercialFunnel extends CommercialMetadata {
+  cohort_source?: string | null;
   stages: FunnelStage[];
   as_of: string | null;
   cutoff_at: string | null;

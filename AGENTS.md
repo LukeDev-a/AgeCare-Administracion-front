@@ -2,6 +2,14 @@
 
 React + TypeScript + Vite. Lee [docs/CONTEXTO-TECNICO.md](docs/CONTEXTO-TECNICO.md). Es el único frontend del proyecto.
 
+- Decisión posterior25nov2026: escenario único de32cuentas para toda analítica/Pagos; registered_users es el total y active_users las habilitadas. No mostrar avisos demo del embudo ni justificar totales con poblaciones separadas. Mantener datos y origen del backend; no inventar cifras ni afirmar conexión móvil real. fetchPayments soloGET: no crear planes al consultar vacío. Ver backend/docs/analitica-unificada.md.
+
+- Embudo25nov2026 posterior: cohort_source=linked_directory_demo indica el conjunto autorizado con mismas32cuentas de Pagos, alta/actividad de demostración explícitas y cobros históricos guardados. Mantener aviso de procedencia; no equiparar conversiones históricas con suscripciones actuales. El gráfico admite pocos registros/cero válido y solo se bloquea ante datos ausentes/no comparables. Ver backend/docs/embudo-vinculado.md.
+
+- Pagos y analítica25nov2026: summary/financialActive del backend son canónicos. El precio de renovación no cambia el importe histórico de cobros; vencidas no aportanMRR y el estado derivado respeta el corte servidor. No calcular suscripciones desde altas del período ni reutilizar initialPayments para datos runtime. Conversión del embudo sin vínculo a suscripciones queda sin cálculo, con motivo visible. Guía backend/docs/pagos-simulados.md.
+
+- Desde24nov2026 Tickets incluye Encuesta (alcance reincorporado): formulario público /encuesta-soporte con token en fragmento retirado al entrar y POST público sin sesión; nota1–5/resolución/comentario1000. Personal consulta resultado sin editar; admin/support preparan/reintentan envío. No exponer token/enlace al personal. Local0023 con worker correo apagado y destinos ficticios excluidos; ver guía backend docs/encuestas-soporte.md.
+
 - Mantén páginas en `src/pages/<modulo>`, servicios en `src/api`, componentes compartidos en `src/components`, utilidades en `src/lib` y estructura visual en `src/layout`.
 - Para peticiones protegidas utiliza `apiFetch` de `src/api/client.ts`; no implementes refresh independiente ni captures un token una sola vez para futuras llamadas.
 - Para invitaciones y configuración pública de MFA sigue `src/api/accountAccess.ts`, que distingue peticiones públicas y autenticadas.

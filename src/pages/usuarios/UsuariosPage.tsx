@@ -126,9 +126,9 @@ export function UsuariosPage() {
         <h3 className="tw:mb-4 tw:mt-7 tw:text-lg tw:font-semibold">Resultados de los últimos 30 días</h3>
         <div className="tw:grid tw:gap-4 tw:lg:grid-cols-3">
           <KpiCard label="Resueltos · 30 días" value={fmt(support.resolved_30d)} deltaText={resolvedDelta(support.deltas.resolved_mom_pct)} note="Según la fecha de resolución" />
-          <KpiCard label="Primera respuesta · promedio" value={`${support.first_response_hours_avg.toLocaleString('es-CL', { maximumFractionDigits: 1 })} h`}
-            deltaText={responseDelta(support.deltas.first_response_mom_hours)} note={support.first_response_hours_avg === 0
-              ? 'Con este valor no se puede distinguir entre ausencia de respuestas y un promedio de cero horas.' : 'Tickets creados en los últimos 30 días'} />
+          <KpiCard label="Primera respuesta · promedio" value={support.first_response_hours_avg == null ? 'Sin datos' : `${support.first_response_hours_avg.toLocaleString('es-CL', { maximumFractionDigits: 1 })} h`}
+            deltaText={responseDelta(support.deltas.first_response_mom_hours)} note={support.first_response_hours_avg == null
+              ? 'Sin primeras respuestas registradas para este período.' : 'Tickets creados en los últimos 30 días; promedio redondeado a una décima de hora.'} />
           <KpiCard label="Satisfacción (CSAT)" value={support.csat_avg == null ? 'Sin datos' : `${support.csat_avg.toLocaleString('es-CL', { maximumFractionDigits: 1 })} / 5`}
             deltaText={`${fmt(support.csat_count)} encuestas`} note={support.csat_avg == null ? 'Sin encuestas disponibles' : 'Tickets resueltos en los últimos 30 días'} />
         </div>

@@ -5,13 +5,18 @@ export type ChargeState = 'approved' | 'pending' | 'failed' | 'refunded';
 export interface Entry { at: string; actor: string; description: string; reason: string }
 export interface Subscription {
   id: string; code?: string; version?: number; userId: string; accountActive: boolean; name: string; email: string; plan: string; price: number;
-  state: SubscriptionState; startedAt: string; endsAt: string; history: Entry[];
+  state: SubscriptionState; startedAt: string; endsAt: string; history: Entry[]; financialActive?: boolean;
 }
 export interface Charge {
   id: string; code?: string; version?: number; userId: string; accountActive: boolean; subscriptionId: string; name: string; email: string; plan: string;
   amount: number; state: ChargeState; at: string; history: Entry[];
 }
-export interface PaymentData { subscriptions: Subscription[]; charges: Charge[] }
+export interface PaymentSummary { mrr: number; active: number; overdue: number; pending: number; approval: number | null; net: number; renewals: number; renewalAmount: number; asOf?: string }
+export interface PaymentData { subscriptions: Subscription[]; charges: Charge[]; summary?: PaymentSummary }
+export const SUBSCRIPTION_DISPLAY_LABELS = { active: 'Activa', past_due: 'Pago pendiente', cancelled: 'Renovación cancelada', expired: 'Período vencido' };
+export function subscriptionDisplayState(row: Subscription, now = new Date().toISOString()) {
+  return row.state === 'active' && (row.financialActive === undefined ? row.endsAt <= now : !row.financialActive) ? 'expired' : row.state;
+}
 export type PaymentAction =
   | { type: 'cancel'; id: string; reason: string; actor: string }
   | { type: 'extend'; id: string; reason: string; actor: string; days: number }
@@ -33,7 +38,7 @@ export function plusDays(value: string, days: number) {
 
 export function initialPayments(accounts: readonly EndUserSummary[], now = new Date().toISOString()): PaymentData {
   // Solo las identidades proceden del directorio; planes, importes y movimientos siguen siendo ejemplos.
-  const prices = [3990, 6990, 9990];
+  const prices = [1000, 10000, 5000];
   const subscriptions: Subscription[] = [...accounts].sort((a, b) => a.user_id.localeCompare(b.user_id)).map((account, i) => ({
     id: `SUS-${String(i + 1).padStart(4, '0')}`, userId: account.user_id, accountActive: account.is_active,
     name: account.full_name, email: account.email,
@@ -72,8 +77,9 @@ export function applyPaymentAction(data: PaymentData, action: PaymentAction, now
     : { ...s, endsAt: plusDays(s.endsAt, action.days), history: [...s.history, entry(`Acceso extendido ${action.days} días`)] }) };
 }
 
-export function paymentSummary(data: PaymentData, now = new Date().toISOString()) {
-  const active = data.subscriptions.filter(s => s.state === 'active');
+export function paymentSummary(data: PaymentData, now = new Date().toISOString()): PaymentSummary {
+  if (data.summary) return data.summary;
+  const active = data.subscriptions.filter(s => s.state === 'active' && s.startedAt <= now && s.endsAt > now && s.financialActive !== false);
   const recent = data.charges.filter(c => c.at >= plusDays(now, -30) && c.at <= now);
   const settled = recent.filter(c => c.state !== 'pending');
   const approved = settled.filter(c => c.state === 'approved' || c.state === 'refunded');

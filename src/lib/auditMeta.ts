@@ -10,6 +10,8 @@ export function auditRecord(entry: Entry): string {
     'patients.demo_list': 'Listado de adultos mayores',
     'payments.read': 'Suscripciones y cobros',
     'payments.initialize': 'Conjunto de suscripciones y cobros',
+    'metrics.linked_cohort_prepare': 'Seguimiento de cuentas y suscripciones',
+    'metrics.unified_prepare': 'Escenario unificado de analítica',
   };
   if (collections[entry.action]) return collections[entry.action];
   const values = { ...entry.before, ...entry.after };
@@ -35,6 +37,9 @@ AUDIT_ACTION_OPTIONS.push(['staff.delete', 'Eliminó una cuenta de administraci�
 AUDIT_ACTION_OPTIONS.push(['content.publish_without_audio', 'Publicó contenido sin audio']);
 AUDIT_ACTION_OPTIONS.push(['content.schedule_without_audio', 'Programó contenido con audio opcional']);
 AUDIT_ACTION_OPTIONS.push(['payments.initialize', 'Preparó suscripciones y cobros de presentación'],
+  ['metrics.unified_prepare', 'Unificó las fuentes de los indicadores de analítica'],
+  ['metrics.linked_cohort_prepare', 'Preparó el seguimiento vinculado de cuentas y suscripciones'],
+  ['payments.reprice', 'Actualizó el precio de renovación de una suscripción'],
   ['payments.read', 'Consultó suscripciones y cobros'],
   ['payments.cancel', 'Canceló la renovación de una suscripción'], ['payments.extend', 'Extendió el acceso de una suscripción'],
   ['payments.refund', 'Registró un reembolso simulado']);
@@ -56,6 +61,8 @@ AUDIT_ACTION_OPTIONS.push(
   ['content.adaptation_request', 'Solicitó adaptar una noticia'],
   ['content.collection_request', 'Solicitó recopilar noticias'],
   ['content.news_import', 'Importó noticias desde un archivo'],
+  ['ticket.survey_request', 'Solicitó enviar la encuesta de soporte'],
+  ['ticket.survey_answer', 'Recibió una encuesta de soporte'],
   ['staff.invitation_accept', 'Aceptó la invitación a la consola'],
   ['staff.invitation_resend', 'Reenvió una invitación'],
   ['staff.invitation_cancel', 'Canceló una invitación'],

@@ -16,6 +16,6 @@ export const paymentStyles = {
 };
 export function paymentColor(state: string) {
   return state === 'active' || state === 'approved' ? 'tw:text-positive'
-    : state === 'failed' || state === 'cancelled' ? 'tw:text-negative'
+    : state === 'failed' || state === 'cancelled' || state === 'expired' ? 'tw:text-negative'
     : state === 'pending' || state === 'past_due' ? 'tw:text-warning' : 'tw:text-brand-ink';
 }

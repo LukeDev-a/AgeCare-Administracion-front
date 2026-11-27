@@ -23,8 +23,8 @@ export function RegistrationsChart({ labels, signups, cancellations }: Registrat
         <XAxis dataKey="label" tick={{ fontSize: 13, fill: 'var(--ink-soft)' }} minTickGap={28} axisLine={{ stroke: 'var(--line-strong)' }} tickLine={false} />
         <YAxis tick={{ fontSize: 13, fill: 'var(--ink-soft)' }} axisLine={false} tickLine={false} width={50} />
         <Tooltip contentStyle={{ background: 'var(--surface)', borderColor: 'var(--line)', borderRadius: 12, color: 'var(--ink)' }} formatter={(value) => Number(value).toLocaleString('es-CL')} />
-        <Line type="monotone" dataKey="Altas" stroke="#2a78d6" strokeWidth={2} dot={false} />
-        <Line type="monotone" dataKey="Bajas" stroke="#eb6834" strokeWidth={2} dot={false} />
+        <Line type="monotone" dataKey="Altas" stroke="#2a78d6" strokeWidth={3} dot={{ r: 3, strokeWidth: 2 }} activeDot={{ r: 6 }} />
+        <Line type="monotone" dataKey="Bajas" stroke="#eb6834" strokeWidth={3} strokeDasharray="6 4" dot={{ r: 3, strokeWidth: 2 }} activeDot={{ r: 6 }} />
       </LineChart>
     </ResponsiveContainer>
   );

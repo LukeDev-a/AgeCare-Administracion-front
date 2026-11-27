@@ -99,7 +99,7 @@ function harness(overrides = {}) {
     async flush() { pending.forEach(run => run()); await new Promise(resolve => setImmediate(resolve)); } };
 }
 
-test('pantalla distingue ventanas y contadores, CSAT sin encuestas y cero de respuesta ambiguo', async () => {
+test('pantalla distingue ventanas y contadores, CSAT sin encuestas y cero de respuesta válido', async () => {
   const h = harness({ roles: () => Promise.resolve({ days: 90, computed_at: at, roles: [roleRow] }) });
   h.render(); await h.flush();
   const tree = h.render(), html = renderToStaticMarkup(tree);
@@ -108,7 +108,7 @@ test('pantalla distingue ventanas y contadores, CSAT sin encuestas y cero de res
   assert.match(html, /Una cuenta puede tener varios perfiles/);
   assert.match(html, /Estado actual de la cola/); assert.match(html, /Resultados de los últimos 30 días/);
   assert.match(html, /Sin encuestas disponibles/); assert.match(html, /Sin datos/);
-  assert.match(html, /ausencia de respuestas y un promedio de cero horas/);
+  assert.match(html, /promedio redondeado a una décima de hora/);
   assert.doesNotMatch(html, /999999|999\.999|Objetivo:|vs semana anterior/);
   const categoriesHtml = renderToStaticMarkup(section(tree, 'Tickets por categoría'));
   assert.doesNotMatch(categoriesHtml, /Calculado|2026|27-10/);
@@ -157,6 +157,14 @@ test('CSAT válido y delta de respuesta cero se conservan', async () => {
   assert.match(html, /4,5 \/ 5/); assert.match(html, /10 encuestas/);
   assert.match(html, /0 h frente a los 30 días anteriores/);
   assert.doesNotMatch(html, /ausencia de respuestas/);
+});
+
+test('sin primeras respuestas muestra ausencia de datos en lugar de cero horas', async () => {
+  const h = harness({ support: { ...baseSupport, first_response_hours_avg: null } });
+  h.render(); await h.flush();
+  const html = renderToStaticMarkup(section(h.render(), 'Resumen de soporte'));
+  assert.match(html, /Sin primeras respuestas registradas para este período/);
+  assert.match(html, /Sin datos/);
 });
 
 test('rangos semanales muestran mes/año sin desplazar fechas y cubren cruces', () => {

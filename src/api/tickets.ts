@@ -51,7 +51,8 @@ export interface TicketDetailData {
   first_response_at: string | null;
   channel: string;
   requester_context: Record<string, unknown> | null;
-  csat: { score: number; comment: string | null } | null;
+  csat: { score: number; comment: string | null; resolution?: 'yes' | 'partially' | 'no' | null; answered_at?: string | null } | null;
+  survey?: { delivery_status: string; expires_at: string; answered_at: string | null; revoked_at: string | null } | null;
 }
 
 export interface TicketReply {
@@ -165,6 +166,11 @@ export async function updateTicket(ticketId: string, patch: TicketPatch): Promis
     body: JSON.stringify(patch),
   });
   if (!response.ok) throw new Error(await parseErrorMessage(response, 'No fue posible actualizar el ticket.'));
+}
+
+export async function requestTicketSurvey(ticketId: string): Promise<void> {
+  const response = await apiFetch(`/support/tickets/${encodeURIComponent(ticketId)}/survey`, { method: 'POST' });
+  if (!response.ok) throw new Error(await parseErrorMessage(response, 'No fue posible preparar la encuesta.'));
 }
 
 export async function createReply(ticketId: string, body: string, internal: boolean): Promise<void> {

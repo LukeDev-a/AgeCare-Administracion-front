@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './layout/AppLayout';
 import { ProtectedRoute } from './layout/ProtectedRoute';
 import { LoginPage } from './pages/LoginPage';
+import { SupportSurveyPage } from './pages/acceso/SupportSurveyPage';
 import { LegalPage } from './pages/legales/LegalPage';
 import { ComercialPage } from './pages/comercial/ComercialPage';
 import { OperativoPage } from './pages/operativo/OperativoPage';
@@ -28,6 +29,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/encuesta-soporte" element={<SupportSurveyPage />} />
       <Route path="/recuperar-contrasena" element={<PasswordResetPage />} />
       <Route path="/recuperar-mfa" element={<MfaRecoveryPage />} />
       <Route path="/aceptar-invitacion" element={<InvitationPage />} />

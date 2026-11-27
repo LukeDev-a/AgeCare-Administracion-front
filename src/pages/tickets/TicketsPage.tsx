@@ -62,7 +62,7 @@ export function TicketsPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
-    <div className="tw:space-y-7 tw:text-base tw:leading-relaxed tw:text-ink">
+    <div className="ticket-scope tw:space-y-7 tw:text-base tw:leading-relaxed tw:text-ink">
         <header className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-5">
           <div>
             <p className="tw:mb-2 tw:text-xs tw:font-bold tw:tracking-widest tw:text-brand-ink tw:uppercase">Atención al usuario</p>
@@ -88,8 +88,8 @@ export function TicketsPage() {
       <section className={ui.panel} aria-label="Buscar y filtrar tickets">
         <h2 className={ui.heading}>Buscar y filtrar</h2>
         <p className={ui.description}>Busca por número, asunto o correo. Los filtros y el orden se aplican al seleccionarlos.</p>
-        <div className="tw:grid tw:gap-4 tw:sm:grid-cols-2 tw:xl:grid-cols-3">
-          <label className={ui.label}>Buscar ticket
+        <div className="ticket-filters tw:grid tw:gap-4 tw:sm:grid-cols-2 tw:xl:grid-cols-3">
+          <label className={`${ui.label} tw:sm:col-span-2`}>Buscar ticket
           <input
             className={ui.field}
             type="search"
@@ -142,7 +142,7 @@ export function TicketsPage() {
 
         <div className="tw:overflow-x-auto tw:rounded-xl tw:border tw:border-solid tw:border-stroke">
           {error && <p role="alert" className={ui.error}>{error}</p>}
-          {!error && loading && <p role="status">Cargando tickets...</p>}
+          {!error && loading && <p role="status" className="tw:p-6 tw:text-muted">Cargando tickets...</p>}
           {!error && !loading && data && (
             <TicketsTable items={data.items} selectedId={selectedId} onSelect={setSelectedId} />
           )}

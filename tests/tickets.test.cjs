@@ -122,7 +122,7 @@ test('modal protege cambios y mensajes pendientes y bloquea el cierre mientras g
   assert.equal(detail.tree().props.busy, false);
 });
 
-test('detalle pagina conversación, muestra contexto sin encuestas y manda solo campos modificados', async () => {
+test('detalle pagina conversación, separa la encuesta y manda solo campos modificados', async () => {
   const pages = [], patches = [];
   const detail = mount('src/pages/tickets/TicketDetail.tsx', 'TicketDetail', { '../../api/tickets': {
     fetchTicketDetail: async () => ticket, fetchAgents: async () => [],
@@ -131,7 +131,7 @@ test('detalle pagina conversación, muestra contexto sin encuestas y manda solo 
   } }, { ticketId: 'uuid', onTicketUpdated() {} });
   await detail.settle();
   assert.match(detail.html(), /Teléfono/);
-  assert.doesNotMatch(detail.html(), /Encuesta de satisfacción|4\/5 · Gracias|Sin encuesta respondida/);
+  assert.match(detail.html(), /Satisfacción con la atención/);
   assert.match(detail.html(), /Nota interna · solo personal autorizado/);
   const statusOptions = detail.find(node => node.type === 'select' && node.props.id === 'ticket-status-update').props.children;
   assert.deepEqual(Array.from(statusOptions, node => node.props.value), ['open', 'in_progress', 'resolved']);
@@ -144,6 +144,23 @@ test('detalle pagina conversación, muestra contexto sin encuestas y manda solo 
   detail.find(node => node.type === 'button' && node.props.children === 'Mensajes siguientes').props.onClick();
   await detail.settle();
   assert.equal(pages.at(-1), 2); assert.match(detail.html(), /Mensaje 2/); assert.match(detail.html(), /Respuesta pública/);
+});
+
+test('encuesta es de solo lectura para analista y escapa el comentario', async () => {
+  const detail = mount('src/pages/tickets/TicketDetail.tsx', 'TicketDetail', {
+    '../../auth/AuthContext': { useAuth: () => ({ user: { role: 'analyst' } }) },
+    '../../api/tickets': {
+      fetchTicketDetail: async () => ({ ...ticket, status: 'resolved', csat: {
+        score: 4, resolution: 'partially', answered_at: '2026-11-24', comment: '<script>texto</script>' } }),
+      fetchTicketReplies: async () => ({ items: [], page: 1, page_size: 25, total: 0 }),
+    },
+  }, { ticketId: 'uuid', onTicketUpdated() {} });
+  await detail.settle();
+  assert.match(detail.html(), /4 \/ 5|4<!-- --> \/ 5/);
+  assert.match(detail.html(), /Parcialmente/);
+  assert.match(detail.html(), /&lt;script&gt;texto&lt;\/script&gt;/);
+  assert.match(detail.html(), /solo lectura/);
+  assert.doesNotMatch(detail.html(), /Enviar encuesta|Guardar cambios|<script>/);
 });
 
 test('un fallo al guardar se muestra en pantalla y conserva cambios y respuesta escrita', async () => {
