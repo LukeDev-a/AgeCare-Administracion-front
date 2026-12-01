@@ -66,9 +66,9 @@ test('other exige explicación y error conserva nota/motivo para corregir', asyn
   const detail = mount('src/pages/moderacion/ModerationDetail.tsx', 'ModerationDetail', { '../../api/moderation': {
     decideModeration: async (_id, body) => { calls.push(body); throw new Error('ALREADY_MODERATED: recarga'); },
   } }, { item, onResolved() {} });
-  const reject = () => detail.find(node => node.type === 'button' && node.props.children === 'Rechazar');
+  const reject = () => detail.find(node => node.type === 'button' && node.props.children === 'Ocultar reseña');
   reject().props.onClick(); await new Promise(setImmediate); assert.equal(calls.length, 0);
-  const confirm = () => detail.find(node => node.type === 'button' && node.props.children === 'Confirmar rechazo');
+  const confirm = () => detail.find(node => node.type === 'button' && node.props.children === 'Confirmar ocultar reseña');
   assert.equal(confirm().props.disabled, true);
   assert.match(detail.html(), /debes escribir una explicación/);
   detail.find(node => node.type === 'textarea').props.onChange({ target: { value: 'Revisión del contenido' } });
@@ -83,12 +83,12 @@ test('histórico legible, texto escapado y contenido privado sin acceso ni decis
   const html = renderToStaticMarkup(React.createElement(ModerationDetail, { item: { ...item, status: 'rejected',
     decided_by_name: 'Revisora', decided_at: '2026-10-27', decision_note: 'Nota histórica', reject_reason_code: 'privacy' }, onResolved() {} }));
   assert.match(html, /Nota histórica/); assert.match(html, /Revisora/); assert.match(html, /Prioridad de seguridad/);
-  assert.match(html, /Calificación/); assert.doesNotMatch(html, /<script>/); assert.doesNotMatch(html, />Aprobar</);
+  assert.match(html, /Calificación/); assert.doesNotMatch(html, /<script>/); assert.doesNotMatch(html, />Mantener reseña</);
   const privateHtml = renderToStaticMarkup(React.createElement(ModerationDetail, { item: { ...item, type: 'photo', content: { url: 'secreto-no-mostrar' } }, onResolved() {} }));
-  assert.match(privateHtml, /acceso temporal/); assert.doesNotMatch(privateHtml, /secreto-no-mostrar/); assert.doesNotMatch(privateHtml, />Rechazar</);
+  assert.match(privateHtml, /acceso temporal/); assert.doesNotMatch(privateHtml, /secreto-no-mostrar/); assert.doesNotMatch(privateHtml, />Ocultar reseña</);
   const reader = load('src/pages/moderacion/ModerationDetail.tsx', { ...common, '../../api/moderation': {},
     '../../auth/AuthContext': { useAuth: () => ({ user: { role: 'editor' } }) } });
-  assert.doesNotMatch(renderToStaticMarkup(React.createElement(reader.ModerationDetail, { item, onResolved() {} })), />Aprobar</);
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(reader.ModerationDetail, { item, onResolved() {} })), />Mantener reseña</);
 });
 
 test('cola filtra, pagina y descarta respuestas anteriores', async () => {
@@ -116,14 +116,14 @@ test('aprobar requiere confirmación, volver conserva nota y el envío bloquea e
   } }, { item, onResolved() { resolved++; } });
   detail.find(node => node.type === 'textarea').props.onChange({ target: { value: 'Nota conservada' } });
   const action = text => detail.find(node => node.type === 'button' && node.props.children === text);
-  action('Aprobar').props.onClick();
+  action('Mantener reseña').props.onClick();
   assert.equal(calls.length, 0);
   action('Volver a revisar').props.onClick();
   assert.equal(detail.find(node => node.type === 'textarea').props.value, 'Nota conservada');
-  action('Aprobar').props.onClick(); action('Confirmar aprobación').props.onClick();
+  action('Mantener reseña').props.onClick(); action('Confirmar mantener reseña').props.onClick();
   assert.equal(calls.length, 1);
   assert.equal(detail.tree().props.busy, true);
-  assert.equal(action('Confirmar aprobación').props.disabled, true);
+  assert.equal(action('Confirmar mantener reseña').props.disabled, true);
   assert.equal(calls[0].note, 'Nota conservada');
   finish(); await new Promise(setImmediate);
   assert.equal(resolved, 1);
