@@ -8,7 +8,7 @@ const { renderToStaticMarkup } = require('react-dom/server');
 function load(path, dependencies = {}) {
   const scope = { exports: {}, Error, URL, URLSearchParams, require: name => dependencies[name]
     ?? require('./helpers/filter-hooks.cjs').filterDependency(name, dependencies.react)
-    ?? (name === './marketStyles' ? load('src/pages/marketplace/marketStyles.ts') : name === '../../components/Modal' ? load('src/components/Modal.tsx') : require(name)) };
+    ?? (name === './CaregiverCertificates' ? {CaregiverCertificates: () => React.createElement('section', null, 'Certificados adjuntos')} : name === './marketStyles' ? load('src/pages/marketplace/marketStyles.ts') : name === '../../components/Modal' ? load('src/components/Modal.tsx') : require(name)) };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, scope);
@@ -245,4 +245,58 @@ test('cuidadoras: suspensión exige confirmación/motivo y servicio admite pagin
   confirm().props.onClick(); await new Promise(setImmediate);
   assert.deepEqual(changes[0], ['c1', 'suspended', 'Documentación incompleta.']);
   assert.equal(detail.tree().props.dirty, false);
+});
+const { test: certificateTest } = require('node:test');
+certificateTest('certificados: exige confirmación y motivo; conflicto recarga versión y conserva nota', async () => {
+  let file = {id:'file1',filename:'certificado.pdf',size_bytes:100,verified:false,version:1};
+  let attempts=0, saved=0;
+  const sent=[];
+  const panel=mount('src/pages/marketplace/CaregiverCertificates.tsx','CaregiverCertificates',{
+    '../../api/caregivers': {
+      fetchCaregiverCertificates:async()=>[file],
+      reviewCaregiverCertificate:async(id,document,verified,note)=>{
+        sent.push({id,version:document.version,verified,note});
+        if(++attempts===1){file={...file,version:2};throw new Error('Versión desactualizada. Revisa de nuevo.');}
+        file={...file,verified:true,version:3};return {caregiver_id:id,status:'pending',certifications_verified:true};
+      },
+    },
+  },{caregiver:{caregiver_id:'c1',status:'pending'},onUpdated(){saved++;}});
+  await panel.settle();
+  panel.find(n=>n.type==='button'&&n.props.children==='Verificar documento').props.onClick();
+  const confirm=()=>panel.find(n=>n.type==='button'&&n.props.children==='Confirmar revisión');
+  assert.equal(confirm().props.disabled,true);
+  panel.find(n=>n.type==='textarea').props.onChange({target:{value:'Documento revisado manualmente.'}});
+  assert.equal(confirm().props.disabled,true);
+  panel.find(n=>n.type==='input'&&n.props.type==='checkbox').props.onChange({target:{checked:true}});
+  confirm().props.onClick();await new Promise(setImmediate);
+  assert.equal(saved,0);assert.equal(confirm().props.disabled,true);
+  assert.equal(panel.find(n=>n.type==='textarea').props.value,'Documento revisado manualmente.');
+  assert.match(panel.html(),/Versión desactualizada/);
+  panel.find(n=>n.type==='input'&&n.props.type==='checkbox').props.onChange({target:{checked:true}});
+  confirm().props.onClick();await new Promise(setImmediate);
+  assert.equal(saved,1);assert.equal(sent[0].version,1);assert.equal(sent[1].version,2);
+});
+
+test('médicos: revisión solo admin; rechazo confirmado envía motivo y versión', async () => {
+  const doctor = {caregiver_id:'med1',name:'Laura Méndez',profession:'doctor',registration_number:'MED-1234',version:3,
+    zone:'Centro',languages:['Español'],specialties:['Geriatría'],certifications_count:1,certifications_verified:false,
+    rating_avg:null,reviews_count:0,status:'pending'};
+  const meta={'../../lib/caregiverMeta':load('src/lib/caregiverMeta.ts')};
+  for(const role of ['admin','editor','moderator']){
+    const calls=[];
+    const detail=mount('src/pages/marketplace/CaregiverDetail.tsx','CaregiverDetail',{
+      ...meta,'../../auth/AuthContext':{useAuth:()=>({user:{role}})},
+      '../../api/caregivers':{updateCaregiverStatus:async (...args)=>{calls.push(args);return {...doctor,status:args[1],version:4};}},
+    },{caregiver:doctor,onChanged(){}});
+    const reject=detail.find(n=>n.type==='button'&&n.props.children==='Rechazar postulación');
+    assert.equal(Boolean(reject),role==='admin');
+    assert.ok(detail.html().includes('MED-1234'));
+    if(!reject)continue;
+    reject.props.onClick();assert.equal(calls.length,0);
+    detail.find(n=>n.type==='textarea').props.onChange({target:{value:'Documento no permite acreditar la profesión.'}});
+    detail.find(n=>n.type==='button'&&Array.isArray(n.props.children)&&n.props.children.join('')==='Confirmar rechazo').props.onClick();
+    await new Promise(setImmediate);
+    assert.deepEqual(calls[0],['med1','rejected','Documento no permite acreditar la profesión.',3]);
+    assert.ok(detail.html().includes('Rechazado'));
+  }
 });

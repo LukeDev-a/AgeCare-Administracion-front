@@ -57,10 +57,15 @@ export interface TicketDetailData {
 
 export interface TicketReply {
   id: string;
+  author_type?: 'admin' | 'user' | 'system';
   author_name: string;
   created_at: string;
   internal: boolean;
   body: string;
+  source?: 'legacy' | 'console' | 'app' | 'email';
+  recorded_by_name?: string | null;
+  mail_delivery_status?: string;
+  mail_attempts?: number;
 }
 
 export interface Agent {
@@ -173,12 +178,19 @@ export async function requestTicketSurvey(ticketId: string): Promise<void> {
   if (!response.ok) throw new Error(await parseErrorMessage(response, 'No fue posible preparar la encuesta.'));
 }
 
-export async function createReply(ticketId: string, body: string, internal: boolean): Promise<void> {
+export async function createReply(ticketId: string, body: string, internal: boolean, options?: {request_id:string; source:'console'|'email'; send_email:boolean; confirmed:boolean}): Promise<TicketReply> {
   const response = await apiFetch(`/support/tickets/${ticketId}/replies`, {
     method: 'POST',
-    body: JSON.stringify({ body, internal }),
+    body: JSON.stringify({ body, internal, ...options }),
   });
   if (!response.ok) throw new Error(await parseErrorMessage(response, 'No fue posible enviar la respuesta.'));
+  return response.json();
+}
+
+export async function retryReplyEmail(ticketId:string,replyId:string):Promise<TicketReply> {
+  const response=await apiFetch(`/support/tickets/${ticketId}/replies`,{method:'POST',body:JSON.stringify({retry_email_id:replyId,confirmed:true})});
+  if(!response.ok)throw new Error(await parseErrorMessage(response,'No fue posible reintentar el correo.'));
+  return response.json();
 }
 
 export async function createTicket(payload: NewTicketPayload): Promise<void> {

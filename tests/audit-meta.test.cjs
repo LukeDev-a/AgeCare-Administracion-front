@@ -39,3 +39,13 @@ test('la vista conserva el acceso al detalle y no presenta metadatos HTTP', () =
  assert.match(fs.readFileSync("src/pages/auditoria/AuditTable.tsx", 'utf8'), /onClick=\{\(\) => (onSelect|setSelected)\(entry\)\}/);
 });
 
+test('origen y responsable distinguen app, consola, sistema e identidad ausente', () => {
+ const entry={action:'app_preview.care_decide',actor:{admin_id:null,name:'Alberto Plaza',role:'app_user'}};
+ assert.equal(api.auditOrigin(entry),'Aplicación AgeCare');
+ assert.equal(api.auditResponsible(entry),'Alberto Plaza');
+ assert.equal(api.auditResponsible({...entry,actor:{admin_id:null,name:null}}),'Cuenta de la aplicación sin identificar');
+ assert.equal(api.auditOrigin({...entry,action:'games.create',actor:{admin_id:'admin-id',name:'Max'}}),'Consola de administración');
+ assert.equal(api.auditResponsible({...entry,origin_label:'Proceso automático',responsible_label:'Sistema',actor:{}}),'Sistema');
+ assert.equal(api.auditResponsible({...entry,action:'auth.login_failed',actor:{}}),'Sin autenticación');
+ assert.equal(api.auditResponsible({...entry,action:'unknown',actor:{}}),'Sin identidad registrada');
+});

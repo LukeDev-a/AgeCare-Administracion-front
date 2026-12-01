@@ -9,7 +9,7 @@ const { renderToStaticMarkup } = require('react-dom/server');
 function load(path, dependencies = {}) {
   const context = { exports: {}, require: name => dependencies[name]
     ?? require('./helpers/filter-hooks.cjs').filterDependency(name, dependencies.react)
-    ?? (name === './ticketStyles' ? load('src/pages/tickets/ticketStyles.ts') : name === './marketStyles' ? load('src/pages/marketplace/marketStyles.ts') : name === '../../components/Modal' ? load('src/components/Modal.tsx') : require(name)) };
+    ?? (name === './CaregiverCertificates' ? {CaregiverCertificates: () => React.createElement('section', null, 'Certificados adjuntos')} : name === './ticketStyles' ? load('src/pages/tickets/ticketStyles.ts') : name === './marketStyles' ? load('src/pages/marketplace/marketStyles.ts') : name === '../../components/Modal' ? load('src/components/Modal.tsx') : require(name)) };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, context);
@@ -115,6 +115,7 @@ test('marketplace: solo admin/editor gestionan; moderator conserva consulta de p
     const person = renderToStaticMarkup(React.createElement(CaregiverDetail, { caregiver, onChanged() {} }));
     assert.equal(person.includes('>Aprobar</button>'), allowed);
     assert.equal(person.includes('>Suspender</button>'), allowed);
+    assert.equal(person.includes('Certificados adjuntos'), allowed);
     assert.ok(person.includes('Cuidadora visible') && person.includes('Acompañamiento'));
   }
 });

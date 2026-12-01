@@ -13,4 +13,4 @@ export const auditStyles = {
   badge: 'tw:inline-flex tw:items-center tw:rounded-full tw:bg-canvas tw:px-3 tw:py-1 tw:text-xs tw:font-semibold',
   table: 'tw:w-full tw:min-w-[950px] tw:border-collapse tw:text-left tw:text-sm tw:[&_th]:bg-canvas tw:[&_th]:px-4 tw:[&_th]:py-4 tw:[&_th]:font-semibold tw:[&_td]:border-x-0 tw:[&_td]:border-b-0 tw:[&_td]:border-t tw:[&_td]:border-solid tw:[&_td]:border-stroke tw:[&_td]:px-4 tw:[&_td]:py-5 tw:[&_td]:align-middle',
 };
-export function auditRole(role?: string | null) { return ({ admin: 'Administrador', analyst: 'Analista', support: 'Soporte', editor: 'Editor', moderator: 'Moderador' } as Record<string, string>)[role ?? ''] ?? role ?? 'Sin rol registrado'; }
+export function auditRole(role?: string | null) { return ({ admin: 'Administrador', analyst: 'Analista', support: 'Soporte', editor: 'Editor', moderator: 'Moderador', app_user: 'Usuario de la app', system: 'Sistema' } as Record<string, string>)[role ?? ''] ?? role ?? 'Sin rol registrado'; }

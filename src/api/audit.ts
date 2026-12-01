@@ -2,7 +2,10 @@ import { apiFetch } from './client';
 
 export interface AuditEntry {
   id: string;
-  actor: { admin_id: string | null; name: string | null; role: string | null };
+  actor: { admin_id: string | null; name: string | null; role: string | null; app_account_id?: string | null; identity_recovered?: boolean };
+  origin?: 'console' | 'application' | 'system' | 'unknown';
+  origin_label?: string;
+  responsible_label?: string;
   action: string;
   action_label: string;
   module_label: string;

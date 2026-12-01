@@ -254,3 +254,59 @@ test('listado combina filtros, reinicia página y descarta una respuesta anterio
   change('Filtrar por estado', 'resolved'); await page.settle();
   assert.equal(requests.at(-1).params.page, 1); assert.equal(requests.at(-1).params.priority, 'critical');
 });
+
+test('encuesta permite reintentar una cuenta antes bloqueada y enviar solo su ticket', async () => {
+  for (const state of ['demo_recipient', 'queued', 'recipient_unavailable']) {
+    let delivery = state;
+    const calls = [];
+    const detail = mount('src/pages/tickets/TicketDetail.tsx', 'TicketDetail', { '../../api/tickets': {
+      fetchTicketDetail: async () => ({ ...ticket, status: 'resolved', csat: null, survey: {
+        delivery_status: delivery, expires_at: '2099-01-01T00:00:00Z', revoked_at: null, answered_at: null,
+      } }),
+      fetchAgents: async () => [], fetchTicketReplies: async () => ({ items: [], page: 1, page_size: 25, total: 0 }),
+      requestTicketSurvey: async id => { calls.push(id); delivery = 'sent'; },
+    } }, { ticketId: 'uuid', onTicketUpdated() {} });
+    await detail.settle();
+    const send = detail.find(n => n.type === 'button' && n.props.children === 'Enviar encuesta');
+    assert.ok(send && !send.props.disabled, state);
+    send.props.onClick(); await new Promise(setImmediate); await detail.settle();
+    assert.deepEqual(calls, ['uuid']);
+    assert.match(detail.html(), /Correo aceptado por el proveedor/);
+    assert.equal(detail.find(n => n.type === 'button' && n.props.children === 'Enviar encuesta'), undefined);
+  }
+});
+
+test('correo recibido se registra con confirmación e intento estable, sin envío', async () => {
+  const calls=[];
+  const detail=mount('src/pages/tickets/TicketDetail.tsx','TicketDetail',{'../../api/tickets':{
+    fetchTicketDetail:async()=>({...ticket,channel:'email'}),fetchAgents:async()=>[],
+    fetchTicketReplies:async()=>({items:[],page:1,page_size:25,total:0}),
+    createReply:async(...args)=>{calls.push(args);return {mail_delivery_status:'not_requested'};},
+  }},{ticketId:'uuid',onTicketUpdated(){}});
+  await detail.settle();
+  detail.find(n=>n.type==='button'&&find(n.props.children,c=>c.type==='span'&&c.props.children==='Correo recibido')).props.onClick();
+  detail.find(n=>n.type==='textarea').props.onChange({target:{value:'El usuario respondió a nuestro correo.'}});
+  await detail.find(n=>n.type==='form').props.onSubmit({preventDefault(){}});await new Promise(setImmediate);
+  assert.equal(calls[0][0],'uuid');assert.equal(calls[0][2],false);
+  assert.equal(calls[0][3].source,'email');assert.equal(calls[0][3].send_email,false);assert.equal(calls[0][3].confirmed,true);
+  assert.ok(calls[0][3].request_id);
+  assert.match(detail.html(),/Correo recibido registrado/);
+});
+
+test('respuesta por correo informa destinatario y fallo; reintento requiere confirmación', async () => {
+  let rows=[];const calls=[];
+  const detail=mount('src/pages/tickets/TicketDetail.tsx','TicketDetail',{'../../api/tickets':{
+    fetchTicketDetail:async()=>({...ticket,channel:'email'}),fetchAgents:async()=>[],
+    fetchTicketReplies:async()=>({items:rows,page:1,page_size:25,total:rows.length}),
+    createReply:async(...args)=>{calls.push(args);rows=[{id:'r1',author_name:'Agente',body:args[1],internal:false,mail_delivery_status:'failed'}];return rows[0];},
+    retryReplyEmail:async(...args)=>{calls.push(['retry',...args]);return {...rows[0],mail_delivery_status:'sent'};},
+  }},{ticketId:'uuid',onTicketUpdated(){}});
+  await detail.settle();assert.match(detail.html(),/Enviar también por correo/);
+  detail.find(n=>n.type==='textarea').props.onChange({target:{value:'Respuesta que recibirá el usuario.'}});
+  await detail.find(n=>n.type==='form').props.onSubmit({preventDefault(){}});await new Promise(setImmediate);await detail.settle();
+  assert.equal(calls[0][3].send_email,true);assert.equal(calls[0][3].source,'console');
+  assert.match(detail.html(),/No se pudo confirmar el envío/);
+  detail.find(n=>n.type==='button'&&n.props.children==='Reintentar correo').props.onClick();assert.equal(calls.length,1);
+  await detail.find(n=>n.type==='button'&&n.props.children==='Confirmar reintento').props.onClick();await new Promise(setImmediate);
+  assert.deepEqual(calls[1],['retry','uuid','r1']);
+});

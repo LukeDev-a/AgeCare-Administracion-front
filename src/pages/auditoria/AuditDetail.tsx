@@ -1,5 +1,5 @@
 import type { AuditEntry } from '../../api/audit';
-import { auditAction, auditModule, auditReason, auditRecord, formatAuditDate } from '../../lib/auditMeta';
+import { auditAction, auditModule, auditReason, auditRecord, formatAuditDate, auditOrigin, auditResponsible } from '../../lib/auditMeta';
 import { Modal } from '../../components/Modal';
 import { auditStyles as s, auditRole } from './auditStyles';
 
@@ -13,11 +13,11 @@ function Value({ value }: { value: unknown }) {
 }
 export function AuditDetail({ entry, onClose }: { entry: AuditEntry; onClose: () => void }) {
   const changed = Array.from(new Set([...Object.keys(entry.before ?? {}), ...Object.keys(entry.after ?? {})])).filter(key => JSON.stringify(entry.before?.[key]) !== JSON.stringify(entry.after?.[key]));
-  const technical = { 'ID del evento': entry.id, 'ID del usuario': entry.actor.admin_id || 'Sin identificador', 'Código del rol': entry.actor.role || 'Sin rol registrado', 'ID registro': entry.entity_id || 'Sin identificador', IP: entry.ip || 'No registrada', Navegador: entry.user_agent || 'No registrado', 'Página consultada': entry.metadata.page?.toString() || 'No corresponde' };
+  const technical = { 'ID del evento': entry.id, 'ID del usuario': entry.actor.admin_id || entry.actor.app_account_id || 'Sin identificador', 'Código del rol': entry.actor.role || 'Sin rol registrado', 'ID registro': entry.entity_id || 'Sin identificador', IP: entry.ip || 'No registrada', Navegador: entry.user_agent || 'No registrado', 'Página consultada': entry.metadata.page?.toString() || 'No corresponde' };
   return <Modal title="Detalle del evento" onClose={onClose}>
     <div className="tw:space-y-6">
       <header><p className="tw:mb-2 tw:text-sm tw:font-semibold tw:text-brand-ink">{auditModule(entry)}</p><h3 className={s.heading}>{auditAction(entry)}</h3><p className={`tw:mt-2 ${s.muted}`}>{formatAuditDate(entry.created_at)} · Hora local del dispositivo</p></header>
-      <dl className="tw:grid tw:gap-5 tw:rounded-xl tw:bg-canvas tw:p-5 tw:sm:grid-cols-2"><div><dt className={s.muted}>Responsable</dt><dd className="tw:mt-1 tw:font-semibold">{entry.actor.name || 'Usuario no identificado'}</dd><dd className={`tw:mt-1 ${s.muted}`}>{auditRole(entry.actor.role)}</dd></div><div><dt className={s.muted}>Elemento relacionado</dt><dd className="tw:mt-1 tw:break-words tw:font-semibold">{auditRecord(entry)}</dd><dd className={`tw:mt-2 tw:break-all tw:text-sm ${s.muted}`}>{entry.entity_id ? `Identificador: ${entry.entity_id}` : 'Esta acción no tiene un elemento individual asociado.'}</dd></div>
+      <dl className="tw:grid tw:gap-5 tw:rounded-xl tw:bg-canvas tw:p-5 tw:sm:grid-cols-2"><div><dt className={s.muted}>Origen</dt><dd className="tw:mt-1 tw:font-semibold">{auditOrigin(entry)}</dd></div><div><dt className={s.muted}>Responsable</dt><dd className="tw:mt-1 tw:font-semibold">{auditResponsible(entry)}</dd><dd className={`tw:mt-1 ${s.muted}`}>{auditRole(entry.actor.role)}</dd>{entry.actor.identity_recovered && <dd className={`tw:mt-2 ${s.muted}`}>Identidad recuperada de la cuenta vinculada. El nombre corresponde a sus datos actuales.</dd>}</div><div><dt className={s.muted}>Elemento relacionado</dt><dd className="tw:mt-1 tw:break-words tw:font-semibold">{auditRecord(entry)}</dd><dd className={`tw:mt-2 tw:break-all tw:text-sm ${s.muted}`}>{entry.entity_id ? `Identificador: ${entry.entity_id}` : 'Esta acción no tiene un elemento individual asociado.'}</dd></div>
         {entry.metadata.outcome && <div><dt className={s.muted}>Resultado</dt><dd className={`tw:mt-1 tw:font-semibold ${entry.metadata.outcome === 'success' ? 'tw:text-positive' : 'tw:text-warning'}`}>{entry.metadata.outcome === 'success' ? 'Correcto' : entry.metadata.outcome === 'failure' ? 'Rechazado' : entry.metadata.outcome}</dd></div>}
         {entry.metadata.reason && <div><dt className={s.muted}>Motivo</dt><dd className="tw:mt-1">{auditReason(entry.metadata.reason)}</dd></div>}
       </dl>

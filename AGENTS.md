@@ -1,5 +1,7 @@
 # Frontend principal — guía para agentes
 
+- Cuidadoras30nov2026: flujo local de postulación/archivos y revisión manual implementado, ver backend/docs/cuidadoras-app-local.md.0026, documentos cifrados/privados solo Admin-Editor, verificación por archivo con versión/motivo/confirmación y aprobación separada. No volver a afirmar verificación solo externa. No enlazar perfiles precargados por correo ni crear cuenta/plan/paciente al postular. Neon sigue0025; migrar por separado antes de publicar. Mantener clave estable, permisos y archivos fuera del catálogo/auditoría.
+
 React + TypeScript + Vite. Lee [docs/CONTEXTO-TECNICO.md](docs/CONTEXTO-TECNICO.md). Es el único frontend del proyecto.
 
 - Decisión posterior25nov2026: escenario único de32cuentas para toda analítica/Pagos; registered_users es el total y active_users las habilitadas. No mostrar avisos demo del embudo ni justificar totales con poblaciones separadas. Mantener datos y origen del backend; no inventar cifras ni afirmar conexión móvil real. fetchPayments soloGET: no crear planes al consultar vacío. Ver backend/docs/analitica-unificada.md.
@@ -49,3 +51,7 @@ npm.cmd run lint
 ```
 
 El build genera `dist`; no editarlo como fuente. No asumir que el lint completo ya carece de incidencias previas. Los tests existentes cubren principalmente servicios y lógica de sesiones; una compilación correcta no acredita todos los flujos visuales.
+
+- Médicos30nov2026: sección Médicos en Marketplace solo Admin, revisión/archivos privados, rechazo pendiente con motivo y aprobación tras verificar documentos; decisiones con versión/confirmación y recarga explícita ante conflicto. Cuidadoras conserva permisos anteriores. Flujo/alcance en backend/docs/medicos-app-local.md; local0028, Neon0025. No confundir rol móvil doctor con rol administrativo.
+
+- Correo tickets30nov2026: Conversación distingue Respuesta pública/Nota interna/Correo recibido. Checkbox con destinatario, marcado por defecto solo canalCorreo; botón Guardar y enviar identifica envío explícito. Mostrar resultado canónico y reintento confirmado del mismo mensaje, sin crear otro; bloquear reintento de sending hasta comprobación. Correo recibido transcribe sin enviar, conserva autor solicitante y registrador. Datos de entrega solo personal.18pruebas dirigidas/build/lint correctos; local0029, Neon0025; ver backend/docs/tickets-correo-local.md.
