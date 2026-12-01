@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { decideModeration, type ModerationItem, type RejectReason } from '../../api/moderation';
 import { ticketDate } from '../../lib/format';
-import { MODERATION_STATUS_META, MODERATION_TYPES, REJECT_REASONS } from '../../lib/moderationMeta';
+import { MODERATION_STATUS_META, MODERATION_TYPES, REJECT_REASONS, reportReasonLabel } from '../../lib/moderationMeta';
 import { useAuth } from '../../auth/AuthContext';
 import { Modal } from '../../components/Modal';
 import { moderationStyles as s, moderationColor } from './moderationStyles';
@@ -41,7 +41,7 @@ export function ModerationDetail({ item, onResolved, onClose = () => {} }: Moder
       <header className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-4"><div><h3 className={s.heading}>{MODERATION_TYPES[item.type] ?? item.type}</h3><p className={`tw:mt-2 ${s.muted}`}>{item.author?.name ?? 'Sin nombre'} · {ticketDate(item.created_at)}</p></div><div className={s.actions}>{item.is_safety && <span className={`${s.badge} tw:text-warning`}>Prioridad de seguridad</span>}<span className={`${s.badge} ${moderationColor(item.status)}`}>{MODERATION_STATUS_META[item.status]?.label ?? item.status}</span></div></header>
       <div className="tw:grid tw:items-start tw:gap-5 tw:lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <div className="tw:min-w-0 tw:space-y-5">
-      <dl className="tw:grid tw:gap-5 tw:rounded-xl tw:bg-canvas tw:p-5 tw:sm:grid-cols-2"><div><dt className={s.muted}>Motivo del reporte</dt><dd className="tw:mt-2 tw:whitespace-pre-wrap tw:break-words tw:font-semibold">{item.report_reason || 'No indicado'}</dd></div><div><dt className={s.muted}>Reportado por</dt><dd className="tw:mt-2 tw:font-semibold">{item.reported_by?.name ?? 'No indicado'}</dd></div></dl>
+      <dl className="tw:grid tw:gap-5 tw:rounded-xl tw:bg-canvas tw:p-5 tw:sm:grid-cols-2"><div><dt className={s.muted}>Motivo del reporte</dt><dd className="tw:mt-2 tw:whitespace-pre-wrap tw:break-words tw:font-semibold">{reportReasonLabel(item.report_reason, 'No indicado')}</dd></div><div><dt className={s.muted}>Reportado por</dt><dd className="tw:mt-2 tw:font-semibold">{item.reported_by?.name ?? 'No indicado'}</dd></div></dl>
       <section className={s.section}><h3 className="tw:font-bold">1. Lee el contenido</h3>{available ? <div className="tw:rounded-xl tw:bg-canvas tw:p-5"><ContentValue value={item.content} /></div> : <p className={s.notice}>El acceso temporal a este contenido no está disponible. No se puede aprobar ni rechazar sin revisarlo.</p>}</section>
       </div>
       {item.status !== 'pending' && <section className={s.section}><h3 className="tw:font-bold">Decisión registrada</h3><dl className="tw:grid tw:gap-5 tw:sm:grid-cols-2"><div><dt className={s.muted}>Responsable</dt><dd className="tw:mt-2 tw:font-semibold">{item.decided_by_name ?? 'Responsable no registrado'}</dd></div><div><dt className={s.muted}>Fecha de decisión</dt><dd className="tw:mt-2">{item.decided_at ? ticketDate(item.decided_at) : 'Fecha no registrada'}</dd></div>{item.reject_reason_code && <div><dt className={s.muted}>Motivo del rechazo</dt><dd className="tw:mt-2">{REJECT_REASONS[item.reject_reason_code] ?? item.reject_reason_code}</dd></div>}<div className="tw:sm:col-span-2"><dt className={s.muted}>Nota de revisión</dt><dd className="tw:mt-2 tw:whitespace-pre-wrap tw:break-words">{item.decision_note || 'Sin nota'}</dd></div></dl></section>}

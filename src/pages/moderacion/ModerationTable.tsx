@@ -1,6 +1,6 @@
 import type { ModerationItem } from '../../api/moderation';
 import { ticketDate } from '../../lib/format';
-import { MODERATION_STATUS_META, MODERATION_TYPES } from '../../lib/moderationMeta';
+import { MODERATION_STATUS_META, MODERATION_TYPES, reportReasonLabel } from '../../lib/moderationMeta';
 import { moderationStyles as s, moderationColor } from './moderationStyles';
 function preview(item: ModerationItem) {
   if (item.type === 'photo' || item.type === 'chat_message' || item.content_available === false) return 'Acceso al contenido no disponible';
@@ -15,7 +15,7 @@ export function ModerationTable({ items, selectedId, onSelect }: ModerationTable
     <thead><tr><th>Contenido</th><th>Autor</th><th>Motivo del reporte</th><th>Estado</th><th>Recibido</th><th>Revisión</th></tr></thead>
     <tbody>{items.map(item => <tr key={item.id} className={selectedId === item.id ? 'tw:bg-canvas' : 'tw:hover:bg-canvas/50'}>
       <td className="tw:min-w-64 tw:max-w-sm"><p className="tw:font-semibold">{MODERATION_TYPES[item.type] ?? item.type}</p><p className="tw:mt-2 tw:line-clamp-2 tw:text-sm tw:leading-relaxed tw:text-muted">{preview(item)}</p>{item.is_safety && <span className={`tw:mt-2 ${s.badge} tw:text-warning`}>Prioridad de seguridad</span>}</td>
-      <td>{item.author?.name ?? 'Sin nombre'}</td><td className="tw:max-w-72 tw:break-words tw:leading-relaxed">{item.report_reason || 'Sin motivo indicado'}</td>
+      <td>{item.author?.name ?? 'Sin nombre'}</td><td className="tw:max-w-72 tw:break-words tw:leading-relaxed">{reportReasonLabel(item.report_reason, 'Sin motivo indicado')}</td>
       <td><span className={`${s.badge} ${moderationColor(item.status)}`}>{MODERATION_STATUS_META[item.status]?.label ?? item.status}</span></td><td>{ticketDate(item.created_at)}</td>
       <td><button className={`${s.button} ${item.status === 'pending' && item.type !== 'photo' && item.type !== 'chat_message' && item.content_available !== false ? s.primary : ''}`} type="button" aria-label={`Revisar ${MODERATION_TYPES[item.type] ?? item.type} de ${item.author?.name ?? 'autor no indicado'}`} onClick={() => onSelect(item.id)}>{item.status !== 'pending' ? 'Ver decisión' : item.type === 'photo' || item.type === 'chat_message' || item.content_available === false ? 'Ver detalle' : 'Revisar'}</button></td>
     </tr>)}</tbody>
