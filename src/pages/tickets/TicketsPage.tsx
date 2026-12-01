@@ -69,9 +69,14 @@ export function TicketsPage() {
             <h1 className="tw:text-2xl tw:font-bold tw:sm:text-3xl">Tickets de soporte</h1>
             <p className={ui.description}>Consulta las solicitudes, organiza su atención y mantén el seguimiento de cada caso.</p>
           </div>
-          {canManage && <button className={`${ui.button} ${ui.primary}`} type="button" aria-haspopup="dialog" onClick={() => setShowNewForm(true)}>
-            Crear ticket
-          </button>}
+          <div className={ui.actions}>
+            <button className={ui.button} type="button" disabled={loading} onClick={refresh}>
+              {loading ? 'Actualizando…' : 'Actualizar lista'}
+            </button>
+            {canManage && <button className={`${ui.button} ${ui.primary}`} type="button" aria-haspopup="dialog" onClick={() => setShowNewForm(true)}>
+              Crear ticket
+            </button>}
+          </div>
         </header>
 
         {canManage && showNewForm && (
@@ -130,8 +135,7 @@ export function TicketsPage() {
             <option value="-updated_at">Última modificación</option><option value="updated_at">Modificación más antigua</option>
             <option value="-priority">Mayor prioridad</option><option value="priority">Menor prioridad</option>
           </select></label>
-          <div className={`${ui.actions} tw:items-end`}><button className={ui.button} type="button" onClick={reset}>Restablecer filtros</button>
-          <button className={ui.button} type="button" onClick={refresh}>Actualizar lista</button></div>
+          <div className={`${ui.actions} tw:items-end`}><button className={ui.button} type="button" onClick={reset}>Restablecer filtros</button></div>
         </div>
         {(!canManage || agentsError) && <p className="tw:mt-4 tw:text-sm tw:text-muted">{agentsError || 'Responsables disponibles en esta página.'}</p>}
       </section>

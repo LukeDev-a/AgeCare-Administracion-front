@@ -35,7 +35,10 @@ export function ProductsPanel() {
   return <section className={s.panel} aria-label="Catálogo de productos">
     <div className="tw:mb-6 tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-4">
       <div><h3 className={s.heading}>Productos</h3><p className={`tw:mt-2 ${s.muted}`}>Organiza la vitrina informativa. Las compras se realizan en el sitio del proveedor.</p></div>
-      {canManage && <button className={`${s.button} ${s.primary}`} type="button" onClick={() => setShowNewForm(true)}>Crear producto</button>}
+      <div className={s.actions}>
+        <button className={s.button} type="button" disabled={loading} onClick={refresh}>{loading ? 'Actualizando…' : 'Actualizar lista'}</button>
+        {canManage && <button className={`${s.button} ${s.primary}`} type="button" onClick={() => setShowNewForm(true)}>Crear producto</button>}
+      </div>
     </div>
     {notice && <p role="status" className={`tw:mb-5 ${s.notice}`}>{notice}</p>}
     <div className="tw:mb-6 tw:grid tw:items-end tw:gap-4 tw:md:grid-cols-2 tw:xl:grid-cols-[minmax(200px,1fr)_180px_170px]">
@@ -45,7 +48,6 @@ export function ProductsPanel() {
     </div>
     <div className="tw:mb-5 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3"><p className={s.muted}>{data ? `${fmt(data.total)} productos · página ${data.page}` : error ? 'Consulta no disponible' : 'Consultando productos…'}</p><div className={s.actions}>
       <button className={s.button} type="button" onClick={reset}>Restablecer filtros</button>
-      <button className={s.button} type="button" disabled={loading} onClick={refresh}>Actualizar lista</button>
     </div></div>
     {error ? <p role="alert" className={s.error}>{error}</p> : !data ? <p role="status" className={`${s.notice} tw:py-10 tw:text-center`}>Cargando productos…</p> : <ProductsTable items={data.items} selectedId={selectedProduct?.id ?? null} onSelect={id => setSelectedProduct(data.items.find(item => item.id === id) ?? null)} />}
     <nav aria-label="Páginas de productos" className="tw:mt-5 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3"><button className={s.button} type="button" disabled={loading || page <= 1} onClick={() => setPage(value => value - 1)}>Anterior</button><span className={s.muted}>Página {page}{data ? ` de ${Math.max(1, Math.ceil(data.total / data.page_size))}` : ''}</span><button className={s.button} type="button" disabled={loading || !data || page * data.page_size >= data.total} onClick={() => setPage(value => value + 1)}>Siguiente</button></nav>

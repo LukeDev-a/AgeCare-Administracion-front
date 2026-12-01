@@ -276,7 +276,7 @@ test('encuesta permite reintentar una cuenta antes bloqueada y enviar solo su ti
   }
 });
 
-test('correo recibido se registra con confirmación e intento estable, sin envío', async () => {
+test('conversación ofrece solo respuesta pública y nota interna', async () => {
   const calls=[];
   const detail=mount('src/pages/tickets/TicketDetail.tsx','TicketDetail',{'../../api/tickets':{
     fetchTicketDetail:async()=>({...ticket,channel:'email'}),fetchAgents:async()=>[],
@@ -284,13 +284,14 @@ test('correo recibido se registra con confirmación e intento estable, sin enví
     createReply:async(...args)=>{calls.push(args);return {mail_delivery_status:'not_requested'};},
   }},{ticketId:'uuid',onTicketUpdated(){}});
   await detail.settle();
-  detail.find(n=>n.type==='button'&&find(n.props.children,c=>c.type==='span'&&c.props.children==='Correo recibido')).props.onClick();
-  detail.find(n=>n.type==='textarea').props.onChange({target:{value:'El usuario respondió a nuestro correo.'}});
+  assert.equal(detail.find(n=>n.type==='button'&&find(n.props.children,c=>c.type==='span'&&c.props.children==='Correo recibido')),undefined);
+  assert.ok(detail.find(n=>n.type==='button'&&find(n.props.children,c=>c.type==='span'&&c.props.children==='Respuesta pública')));
+  detail.find(n=>n.type==='button'&&find(n.props.children,c=>c.type==='span'&&c.props.children==='Nota interna')).props.onClick();
+  detail.find(n=>n.type==='textarea').props.onChange({target:{value:'Seguimiento privado del equipo.'}});
   await detail.find(n=>n.type==='form').props.onSubmit({preventDefault(){}});await new Promise(setImmediate);
-  assert.equal(calls[0][0],'uuid');assert.equal(calls[0][2],false);
-  assert.equal(calls[0][3].source,'email');assert.equal(calls[0][3].send_email,false);assert.equal(calls[0][3].confirmed,true);
-  assert.ok(calls[0][3].request_id);
-  assert.match(detail.html(),/Correo recibido registrado/);
+  assert.equal(calls[0][0],'uuid');assert.equal(calls[0][2],true);
+  assert.equal(calls[0][3],undefined);
+  assert.match(detail.html(),/Nota interna guardada/);
 });
 
 test('respuesta por correo informa destinatario y fallo; reintento requiere confirmación', async () => {

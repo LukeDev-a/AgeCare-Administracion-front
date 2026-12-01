@@ -1,5 +1,9 @@
 # Frontend principal — guía para agentes
 
+- Marketplace1dic2026: usuario retira Médicos de consola y app para presentar solo Productos/Cuidadoras. No volver a montar pestaña médica en MarketplacePage por notas anteriores; componentes/contratos/datos y roles médicos de otros módulos se conservan. No borrar cuentas/vínculos ni hacer migraciones por esta retirada visual.
+
+- Encuesta app1dic2026: la misma encuesta del correo se responde en detalle móvil y actualiza CSAT existente. Consola explica canalcompartido y ofrece solo Respuesta pública/Nota interna; Correo recibido se retira como opción, preservando mensajes históricos. Mantener envío/reintento explícito de respuesta pública y permisos previos. Guía backend/docs/encuestas-soporte.md.
+
 - Cuidadoras30nov2026: flujo local de postulación/archivos y revisión manual implementado, ver backend/docs/cuidadoras-app-local.md.0026, documentos cifrados/privados solo Admin-Editor, verificación por archivo con versión/motivo/confirmación y aprobación separada. No volver a afirmar verificación solo externa. No enlazar perfiles precargados por correo ni crear cuenta/plan/paciente al postular. Neon sigue0025; migrar por separado antes de publicar. Mantener clave estable, permisos y archivos fuera del catálogo/auditoría.
 
 React + TypeScript + Vite. Lee [docs/CONTEXTO-TECNICO.md](docs/CONTEXTO-TECNICO.md). Es el único frontend del proyecto.

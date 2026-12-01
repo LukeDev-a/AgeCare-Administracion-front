@@ -1,5 +1,21 @@
 # Mapa del frontend principal
 
+## Noticias para lectores, no novedades del sitio — 1dic2026
+
+Usuario prefiere noticias positivas de interés general para adultos mayores frente a aniversarios/novedades del propio medio. ImportNewsModal abre20posts recientes con categories_exclude=3 (Novedades de Cuentamealgobueno, ID proporcionado por el usuario) y elimina la selección inclusiva author=122,3/categories=3,19331. Conserva autores/términos embebidos para revisar procedencia. El filtro no clasifica semánticamente todas las noticias ni concede permisos; importación/revisión/IA/publicación no cambian y no se borran candidatos previos.
+
+## Actualización visible de Marketplace — 1dic2026
+
+Productos y Cuidadoras ubican Actualizar lista en su cabecera, junto a Crear producto cuando corresponde, siguiendo Tickets. Se reutiliza el refresco existente conservando filtros/página y modales; botón deshabilitado con Actualizando… durante la consulta. No quedan duplicados entre filtros. Sin API, migraciones o cambios de permisos.
+
+## Marketplace sin Médicos — 1dic2026
+
+Por confirmación del usuario, MarketplacePage muestra solo Productos y Cuidadoras, también al Administrador. No se monta ni consulta un panel médico desde esta página. Se conservan componentes/contratos/datos médicos previos y roles de otros módulos; no confundir retirada de interfaz con borrado de cuentas o migración.
+
+## Actualización visible de tickets — 1dic2026
+
+Por petición del usuario, Actualizar lista se ubica en la cabecera de Tickets junto a Crear ticket, en vez de quedar dentro de filtros. Reutiliza refresh existente, conserva filtros/página y modales y muestra Actualizando…/deshabilitado durante la consulta. Está disponible también para lectura; crear desde consola conserva recarga automática. Sin cambios de API, datos ni nuevas consultas periódicas.
+
 ## Solicitud y aceptación de cuidado implementadas — 30nov2026
 
 Usuario autoriza familiar→cuidadora→vínculo visible en consola. Perfil público asociado a cuenta aprobada permite Solicitar cuidado, elegir ficha propia family/owner y mensaje confirmado. Más→Solicitudes de cuidado consulta envíos/recibidas; solo destinataria acepta/rechaza con versión/confirmación. Aceptación crea AppMembership caregiver/is_owner=false al MISMO paciente, conserva Familiar y no toca otras fichas. Rechazo solo registra decisión. Sin cuentas/pagos/pacientes duplicados, correo, push ni contratación.0027 care_requests aditiva, fuente común de directorio y consola sin nueva pantalla administrativa. GETpatients incluye nombres/roles del círculo propio y protege datos de invitación para no propietarios. Flutter muestra relación por ficha y oculta reportes mock para cuidadoras locales. PublicOut accepts_requests indica si el perfil tiene cuenta; precargados sin vínculo conservados sin autoasociarlos por email.

@@ -54,7 +54,6 @@ export function TicketDetail({ ticketId, onTicketUpdated, onClose }: TicketDetai
   const [isSaving, setIsSaving] = useState(false);
   const [replyBody, setReplyBody] = useState('');
   const [replyInternal, setReplyInternal] = useState(false);
-  const [incomingEmail,setIncomingEmail]=useState(false);
   const [emailChoice,setEmailChoice]=useState<boolean|null>(null);
   const [mailRetry,setMailRetry]=useState<string|null>(null);
   const replyAttempt=useRef<{fingerprint:string;id:string}|null>(null);
@@ -136,14 +135,14 @@ export function TicketDetail({ ticketId, onTicketUpdated, onClose }: TicketDetai
     setActionError(''); setNotice('');
     try {
       if (!ticket || ticket.status === 'closed') return;
-      const sendEmail=!replyInternal&&!incomingEmail&&(emailChoice??ticket.channel==='email');
+      const sendEmail=!replyInternal&&(emailChoice??ticket.channel==='email');
       let result;
-      if(sendEmail||incomingEmail){
-        const fingerprint=JSON.stringify([replyBody.trim(),incomingEmail,sendEmail]);
+      if(sendEmail){
+        const fingerprint=JSON.stringify([replyBody.trim(),sendEmail]);
         if(replyAttempt.current?.fingerprint!==fingerprint)replyAttempt.current={fingerprint,id:globalThis.crypto?.randomUUID?.()??Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('')};
-        result=await createReply(ticket.id,replyBody,false,{request_id:replyAttempt.current.id,source:incomingEmail?'email':'console',send_email:sendEmail,confirmed:true});
+        result=await createReply(ticket.id,replyBody,false,{request_id:replyAttempt.current.id,source:'console',send_email:sendEmail,confirmed:true});
       }else result=await createReply(ticket.id, replyBody, replyInternal);
-      setNotice(incomingEmail?'Correo recibido registrado en el ticket. No se envió ningún mensaje.':replyInternal?'Nota interna guardada.':`Respuesta pública guardada.${sendEmail?' '+(replyMailStatus[result?.mail_delivery_status??'']??'Consulta el estado del envío en el mensaje.'):''}`);
+      setNotice(replyInternal?'Nota interna guardada.':`Respuesta pública guardada.${sendEmail?' '+(replyMailStatus[result?.mail_delivery_status??'']??'Consulta el estado del envío en el mensaje.'):''}`);
       replyAttempt.current=null;
       setReplyBody('');
       setReplyInternal(false);
@@ -255,6 +254,7 @@ export function TicketDetail({ ticketId, onTicketUpdated, onClose }: TicketDetai
         <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3"><h3 className={ui.heading}>Satisfacción con la atención</h3>
           <button type="button" className={ui.button} disabled={isSaving || isSendingReply} onClick={() => { keepManagementDraft.current = managementDirty; setReload(value => value + 1); }}>Actualizar encuesta</button></div>
         {actionKind === 'survey' && actionError && <p role="alert" className={ui.error}>{actionError}</p>}
+        {!ticket.csat && ticket.requester.user_id && ticket.survey && !ticket.survey.revoked_at && ['resolved', 'closed'].includes(ticket.status) && new Date(ticket.survey.expires_at).getTime() > surveyCheckedAt && <p className={ui.notice}>La misma encuesta está disponible en el detalle del ticket de la app para su solicitante con acceso. Solo admite una respuesta, desde la app o el correo.</p>}
         {ticket.csat ? <>
           <dl className="tw:grid tw:gap-4 tw:rounded-xl tw:bg-canvas tw:p-5 tw:sm:grid-cols-3">
             <div><dt className="tw:text-sm tw:text-muted">Satisfacción</dt><dd className="tw:mt-2 tw:text-3xl tw:font-bold">{ticket.csat.score} / 5</dd></div>
@@ -352,34 +352,33 @@ export function TicketDetail({ ticketId, onTicketUpdated, onClose }: TicketDetai
         {canManage && ticket.status !== 'closed' && <form className="tw:space-y-4 tw:rounded-xl tw:border tw:border-solid tw:border-stroke tw:p-5" onSubmit={event => void handleSendReply(event)}>
           <h3 className={ui.heading}>Añadir un mensaje</h3>
           <div className="tw:grid tw:gap-3 tw:sm:grid-cols-2" role="group" aria-label="Tipo de mensaje">
-            {([{ internal: false, incoming:false, title: 'Respuesta pública', help: 'Respuesta destinada al solicitante.' },
-               { internal: true, incoming:false, title: 'Nota interna', help: 'Seguimiento para el equipo autorizado.' },
-               { internal: false, incoming:true, title:'Correo recibido', help:'Registrar lo que respondió el solicitante por email.' }]).map(({ internal, incoming, title, help }) => <button
-              key={title} type="button" aria-pressed={replyInternal === internal&&incomingEmail===incoming}
-              disabled={isSaving || isSendingReply} onClick={() => {setReplyInternal(internal);setIncomingEmail(incoming);}}
-              className={`${ui.button} tw:text-left ${replyInternal === internal&&incomingEmail===incoming ? ui.primary : ''}`}>
+            {([{ internal: false, title: 'Respuesta pública', help: 'Respuesta destinada al solicitante.' },
+               { internal: true, title: 'Nota interna', help: 'Seguimiento para el equipo autorizado.' }]).map(({ internal, title, help }) => <button
+              key={title} type="button" aria-pressed={replyInternal === internal}
+              disabled={isSaving || isSendingReply} onClick={() => setReplyInternal(internal)}
+              className={`${ui.button} tw:text-left ${replyInternal === internal ? ui.primary : ''}`}>
               <span className="tw:block tw:font-semibold">{title}</span><span className="tw:mt-1 tw:block tw:text-sm tw:font-normal">{help}</span>
             </button>)}
           </div>
           <label className={ui.label}>
-            {incomingEmail?'Mensaje recibido por correo':replyInternal ? 'Nueva nota interna' : 'Nueva respuesta pública'}
+            {replyInternal ? 'Nueva nota interna' : 'Nueva respuesta pública'}
             <textarea
               className={`${ui.field} tw:min-h-40 tw:leading-relaxed`}
               name="body"
               maxLength={8000}
               required
               disabled={isSaving || isSendingReply}
-              placeholder={incomingEmail?'Copia el texto recibido del solicitante, sin firmas ni datos innecesarios…':replyInternal ? 'Anota las comprobaciones realizadas o el siguiente paso del equipo…' : 'Escribe una respuesta clara para la persona que pidió ayuda…'}
+              placeholder={replyInternal ? 'Anota las comprobaciones realizadas o el siguiente paso del equipo…' : 'Escribe una respuesta clara para la persona que pidió ayuda…'}
               value={replyBody}
               onChange={event => setReplyBody(event.target.value)}
             />
           </label>
-          {!replyInternal&&!incomingEmail&&<label className="tw:flex tw:items-start tw:gap-3"><input type="checkbox" checked={emailChoice??ticket.channel==='email'} disabled={isSaving||isSendingReply} onChange={event=>setEmailChoice(event.target.checked)}/><span>Enviar también por correo a <strong>{ticket.requester.email}</strong></span></label>}
-          <div className="tw:flex tw:flex-wrap tw:justify-between tw:gap-2 tw:text-sm tw:text-muted"><p>{incomingEmail?'Confirma que el texto fue recibido de este solicitante. Quedará registrado con tu nombre; no se enviará por correo.':replyInternal ? 'La nota será visible solo para el personal autorizado.' : 'La respuesta se guarda en el ticket y puede consultarse en la app si está vinculada a esta cuenta.'}</p><span>{replyBody.length} / 8.000 caracteres</span></div>
+          {!replyInternal&&<label className="tw:flex tw:items-start tw:gap-3"><input type="checkbox" checked={emailChoice??ticket.channel==='email'} disabled={isSaving||isSendingReply} onChange={event=>setEmailChoice(event.target.checked)}/><span>Enviar también por correo a <strong>{ticket.requester.email}</strong></span></label>}
+          <div className="tw:flex tw:flex-wrap tw:justify-between tw:gap-2 tw:text-sm tw:text-muted"><p>{replyInternal ? 'La nota será visible solo para el personal autorizado.' : 'La respuesta se guarda en el ticket y puede consultarse en la app si está vinculada a esta cuenta.'}</p><span>{replyBody.length} / 8.000 caracteres</span></div>
           {managementDirty && <div className={ui.notice} role="status">Tienes cambios de gestión pendientes. Guardar este mensaje no los guarda.<button type="button" className={`${ui.button} tw:mt-3 tw:block`} onClick={() => setSection('manage')}>Revisar cambios de gestión</button></div>}
           <div className={`${ui.actions} tw:justify-end`}>
             <button className={`${ui.button} ${ui.primary}`} type="submit" disabled={isSaving || isSendingReply || !replyBody.trim()}>
-              {isSendingReply ? 'Guardando...' : incomingEmail?'Registrar correo recibido':replyInternal ? 'Guardar nota interna' : (emailChoice??ticket.channel==='email')?'Guardar y enviar por correo':'Guardar respuesta pública'}
+              {isSendingReply ? 'Guardando...' : replyInternal ? 'Guardar nota interna' : (emailChoice??ticket.channel==='email')?'Guardar y enviar por correo':'Guardar respuesta pública'}
             </button>
           </div>
         </form>}
